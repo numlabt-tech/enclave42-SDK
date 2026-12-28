@@ -225,11 +225,15 @@ def test_pyproject_homepage_is_enclave42_dot_com():
     assert data["project"]["urls"]["Homepage"] == "https://enclave42.com"
 
 
-def test_pyproject_does_not_invent_other_project_urls():
-    """Only the Homepage URL is declared; no documentation/source/
-    support URLs are invented."""
+def test_pyproject_project_urls_are_exactly_the_real_ones():
+    """Homepage, the public source repository and its issue tracker; no
+    other URL is declared."""
     data = _pyproject()
-    assert set(data["project"]["urls"].keys()) == {"Homepage"}
+    assert data["project"]["urls"] == {
+        "Homepage": "https://enclave42.com",
+        "Source": "https://github.com/numlabt-tech/enclave42-SDK",
+        "Issues": "https://github.com/numlabt-tech/enclave42-SDK/issues",
+    }
 
 
 def test_pyproject_license_classifier_is_deliberately_absent():

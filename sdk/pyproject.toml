@@ -100,8 +100,9 @@ dev = [
 ]
 
 [project.urls]
-# Deliberately only the project homepage; no other URL is declared.
 Homepage = "https://enclave42.com"
+Source = "https://github.com/numlabt-tech/enclave42-SDK"
+Issues = "https://github.com/numlabt-tech/enclave42-SDK/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]

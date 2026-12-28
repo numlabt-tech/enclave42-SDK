@@ -7,9 +7,17 @@ attestation verified on your machine.
 pip install enclave42
 ```
 
-Wheels are provided for Linux x86_64, Windows x86_64, macOS arm64 (11.0+) and
-macOS x86_64 (10.15+), for Python 3.9 and later. Each wheel bundles the native
-attestation verifiers it needs: there is nothing else to install.
+Wheels are provided for Python 3.9 and later on:
+
+| Platform | Minimum |
+|---|---|
+| Linux x86_64 | glibc 2.34 (Ubuntu 22.04, Debian 12, RHEL 9 or newer) |
+| Windows x86_64 | Windows 10 |
+| macOS Apple Silicon | macOS 11 |
+| macOS Intel | macOS 10.15 |
+
+Each wheel bundles the native attestation verifiers it needs: there is nothing
+else to install. Linux on ARM and Windows on ARM are not supported yet.
 
 ## Quick start
 
@@ -39,7 +47,8 @@ result = client.confidential.chat(
 ```
 
 Available model IDs are listed on the Models page of your Enclave42 dashboard.
-See `examples/confidential_demo.py` in the source repository for a complete example.
+See [`examples/confidential_demo.py`](https://github.com/numlabt-tech/enclave42-SDK/blob/main/sdk/examples/confidential_demo.py)
+for a complete example.
 
 ## What `chat()` does
 
