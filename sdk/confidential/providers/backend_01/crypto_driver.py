@@ -23,7 +23,7 @@ Constants and byte layout below are copied verbatim, not re-derived:
         HKDF(SHA256, length=32, salt=mlkem_ct[:16], info=info).derive(shared_secret)
 
     REQUEST build:
-      1. response_pk, response_sk = ML-KEM-768.generate_keypair()  -- a
+      1. response_pk, response_sk = ML-KEM-768.keygen()  -- a
          FRESH, per-request keypair, used ONLY for decrypting the
          eventual response (this is a real two-way KEM exchange, not
          one shared secret reused in both directions with different
@@ -57,17 +57,11 @@ Constants and byte layout below are copied verbatim, not re-derived:
       e2e chunk: base64(nonce[12] + ciphertext + tag[16]) -> decrypt
         with stream_key.
 
-DEPENDENCY NOTE: the real reference package (and therefore this
-driver, to stay genuinely cross-decryption-compatible with it in the
-SAME test process in the separate parity tests) requires a pqcrypto version
-whose ml_kem_768 module exposes `generate_keypair`/`encrypt`/`decrypt`
-(pqcrypto 0.3.4), NOT the newer `keygen`/`encaps`/`decaps` naming the
-earlier driver used (pqcrypto>=1.0).
-This is purely a local wrapper-function-naming difference between
-pqcrypto releases -- both correctly implement the same standardized
-ML-KEM-768 (FIPS 203) algorithm -- but pinning to the SAME version the
-real package needs is what makes genuine same-process parity testing
-possible at all.
+DEPENDENCY NOTE: pqcrypto 1.0.0, whose ml_kem_768 module exposes
+`keygen`/`encaps`/`decaps`. It ships abi3 wheels, so the SDK installs on
+every CPython from 3.9 on. The ML-KEM-768 (FIPS 203) bytes it produces are
+identical to the older 0.3.x releases (`generate_keypair`/`encrypt`/
+`decrypt`): only the wrapper names differ.
 
 WHY THIS DOESN'T IMPORT THE REFERENCE PACKAGE DIRECTLY AS A RUNTIME DEPENDENCY:
 Enclave42's own crypto driver must not have a hard runtime dependency
@@ -88,9 +82,9 @@ import os
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-from pqcrypto.kem.ml_kem_768 import decrypt as _mlkem_decapsulate
-from pqcrypto.kem.ml_kem_768 import encrypt as _mlkem_encapsulate
-from pqcrypto.kem.ml_kem_768 import generate_keypair as _mlkem_generate_keypair
+from pqcrypto.kem.ml_kem_768 import decaps as _mlkem_decapsulate
+from pqcrypto.kem.ml_kem_768 import encaps as _mlkem_encapsulate
+from pqcrypto.kem.ml_kem_768 import keygen as _mlkem_generate_keypair
 
 from ...core.crypto_driver import EncryptedPayload, SessionKeyMaterial
 

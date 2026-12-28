@@ -38,7 +38,7 @@ attestation fail closed.
 From `sdk/`, with Python 3.11 or later:
 
 ```
-python -m pip install "cryptography>=43.0" "pqcrypto==0.3.4" pytest pyyaml
+python -m pip install "cryptography>=43.0" "pqcrypto==1.0.0" pytest pyyaml
 python -m pytest ci enclave42/tests confidential/tests
 ```
 

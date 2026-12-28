@@ -3,15 +3,9 @@
 # own official reference E2EE transport wire protocol -- see that module's
 # docstring for how the protocol was sourced).
 #
-# pqcrypto is pinned to 0.3.x deliberately: this is the version whose
-# ml_kem_768 module exposes generate_keypair/encrypt/decrypt (the
-# naming the reference package itself imports) rather than the newer
-# keygen/encaps/decaps naming in pqcrypto>=1.0. Pinning to the same
-# version the reference package needs makes same-process
-# cross-implementation parity testing possible (that testing lives in a
-# separate conformance harness, not in this repository). Both
-# versions correctly implement the same standardized ML-KEM-768
-# (FIPS 203) algorithm -- this is a wrapper-naming difference only, not
-# a cryptographic behavior difference.
+# pqcrypto is pinned to 1.0.0: it ships abi3 wheels, so one build works
+# on every CPython from 3.9 on (0.3.x had no wheels past CPython 3.13 and
+# no source distribution). Its ml_kem_768 module exposes keygen/encaps/
+# decaps; the ML-KEM-768 (FIPS 203) bytes are identical to 0.3.x.
 cryptography>=43.0
-pqcrypto==0.3.4
+pqcrypto==1.0.0

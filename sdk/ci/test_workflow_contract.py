@@ -551,7 +551,7 @@ def test_source_only_step_exists_and_runs_against_repository_source(workflow_tex
 def test_source_only_step_installs_its_own_runtime_dependencies(workflow_text):
     block = _step_block(workflow_text, _SOURCE_ONLY_STEP, length=1200)
     assert '"cryptography>=43.0"' in block
-    assert '"pqcrypto==0.3.4"' in block
+    assert '"pqcrypto==1.0.0"' in block
     assert "pip install" in block and "pytest" in block
 
 
@@ -733,7 +733,7 @@ def test_source_only_ci_dependencies_are_exactly_crypto_pqcrypto_pytest(workflow
     assert "dcap-qvl" not in install_line
     assert "dcap_qvl" not in install_line
     assert '"cryptography>=43.0"' in install_line
-    assert '"pqcrypto==0.3.4"' in install_line
+    assert '"pqcrypto==1.0.0"' in install_line
     assert "pytest" in install_line
 
 

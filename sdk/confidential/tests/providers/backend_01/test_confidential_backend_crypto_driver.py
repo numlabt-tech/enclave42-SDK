@@ -27,7 +27,7 @@ from confidential.providers.backend_01.crypto_driver import (
 
 
 def _server_keypair_b64():
-    pk, sk = pqcrypto_kem.generate_keypair()
+    pk, sk = pqcrypto_kem.keygen()
     return base64.b64encode(pk).decode(), sk
 
 
@@ -74,7 +74,7 @@ def test_no_length_prefix_first_1088_bytes_are_the_raw_kem_ciphertext():
     mlkem_ct = payload.ciphertext[:MLKEM_CT_SIZE]
     # A real decapsulation against a genuine server secret key must
     # succeed directly on these first 1088 bytes -- proving no prefix.
-    shared_secret = pqcrypto_kem.decrypt(sk, mlkem_ct)
+    shared_secret = pqcrypto_kem.decaps(sk, mlkem_ct)
     assert len(shared_secret) == 32
 
 
@@ -90,7 +90,7 @@ def test_blob_layout_matches_mlkem_ct_plus_nonce_plus_ciphertext_plus_tag():
     assert len(nonce) == 12
     assert len(tag) == TAG_SIZE == 16
 
-    shared_secret = pqcrypto_kem.decrypt(sk, mlkem_ct)
+    shared_secret = pqcrypto_kem.decaps(sk, mlkem_ct)
     from cryptography.hazmat.primitives.kdf.hkdf import HKDF
     from cryptography.hazmat.primitives.hashes import SHA256
 
@@ -109,7 +109,7 @@ def test_e2e_response_pk_is_inserted_and_is_a_valid_ml_kem_768_public_key():
     nonce = payload.ciphertext[MLKEM_CT_SIZE : MLKEM_CT_SIZE + 12]
     ciphertext = payload.ciphertext[MLKEM_CT_SIZE + 12 : -TAG_SIZE]
     tag = payload.ciphertext[-TAG_SIZE:]
-    shared_secret = pqcrypto_kem.decrypt(sk, mlkem_ct)
+    shared_secret = pqcrypto_kem.decaps(sk, mlkem_ct)
     from cryptography.hazmat.primitives.kdf.hkdf import HKDF
     from cryptography.hazmat.primitives.hashes import SHA256
 
@@ -130,7 +130,7 @@ def test_genuine_request_and_response_round_trip_using_only_pqcrypto_directly():
     """Full round trip using ONLY raw pqcrypto/cryptography calls to
     play the 'server' -- proves genuinely working post-quantum-safe
     encryption end to end, both directions."""
-    pk, sk = pqcrypto_kem.generate_keypair()
+    pk, sk = pqcrypto_kem.keygen()
     driver = ConfidentialBackendCryptoDriver()
     request_payload, key_material = driver.encrypt(base64.b64encode(pk).decode(), _request_payload_bytes(x=1))
 
@@ -143,13 +143,13 @@ def test_genuine_request_and_response_round_trip_using_only_pqcrypto_directly():
     from cryptography.hazmat.primitives.kdf.hkdf import HKDF
     from cryptography.hazmat.primitives.hashes import SHA256
 
-    shared_secret = pqcrypto_kem.decrypt(sk, mlkem_ct)
+    shared_secret = pqcrypto_kem.decaps(sk, mlkem_ct)
     sym_key = HKDF(algorithm=SHA256(), length=32, salt=mlkem_ct[:16], info=INFO_REQ).derive(shared_secret)
     req = json.loads(gzip.decompress(cryptography_aead.ChaCha20Poly1305(sym_key).decrypt(nonce, ciphertext + tag, None)))
     response_pk = base64.b64decode(req["e2e_response_pk"])
 
     # --- server side: build response ---
-    resp_mlkem_ct, resp_shared_secret = pqcrypto_kem.encrypt(response_pk)
+    resp_mlkem_ct, resp_shared_secret = pqcrypto_kem.encaps(response_pk)
     resp_sym_key = HKDF(algorithm=SHA256(), length=32, salt=resp_mlkem_ct[:16], info=INFO_RESP).derive(resp_shared_secret)
     resp_body = {"result": "ok"}
     import os

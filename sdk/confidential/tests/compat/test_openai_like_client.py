@@ -1081,7 +1081,7 @@ def test_TEST23_real_crypto_boundary_fragmented_across_arbitrary_offsets_reconst
     )
 
     # --- client: real session encrypt() (exactly like core/session.py's own encrypt()) ---
-    instance_pk, instance_sk = pqcrypto_kem.generate_keypair()
+    instance_pk, instance_sk = pqcrypto_kem.keygen()
     driver = ConfidentialBackendCryptoDriver()
     request_payload, key_material = driver.encrypt(base64.b64encode(instance_pk).decode(), json.dumps({"model": "m"}).encode())
 
@@ -1091,13 +1091,13 @@ def test_TEST23_real_crypto_boundary_fragmented_across_arbitrary_offsets_reconst
     nonce_req = blob[MLKEM_CT_SIZE : MLKEM_CT_SIZE + NONCE_SIZE]
     ciphertext_req = blob[MLKEM_CT_SIZE + NONCE_SIZE : -TAG_SIZE]
     tag_req = blob[-TAG_SIZE:]
-    shared_secret_req = pqcrypto_kem.decrypt(instance_sk, mlkem_ct_req)
+    shared_secret_req = pqcrypto_kem.decaps(instance_sk, mlkem_ct_req)
     sym_key_req = HKDF(algorithm=SHA256(), length=32, salt=mlkem_ct_req[:16], info=INFO_REQ).derive(shared_secret_req)
     req = json.loads(gzip.decompress(cryptography_aead.ChaCha20Poly1305(sym_key_req).decrypt(nonce_req, ciphertext_req + tag_req, None)))
     response_pk = base64.b64decode(req["e2e_response_pk"])
 
     # --- "server": open a stream -- encapsulate against response_pk, derive stream_key ---
-    stream_mlkem_ct, stream_shared_secret = pqcrypto_kem.encrypt(response_pk)
+    stream_mlkem_ct, stream_shared_secret = pqcrypto_kem.encaps(response_pk)
     stream_key_server = HKDF(algorithm=SHA256(), length=32, salt=stream_mlkem_ct[:16], info=INFO_STREAM).derive(stream_shared_secret)
 
     # --- the ORIGINAL byte stream, BEFORE the E2EE runtime's own arbitrary chunking ---

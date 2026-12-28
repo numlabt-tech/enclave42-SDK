@@ -105,12 +105,8 @@ pip install -r requirements-confidential-verification.txt   # optional, real dca
 cd sdk && python -m pytest confidential/tests -v
 ```
 
-Cross-implementation parity tests against the reference package live in
-a separate conformance harness, not in this repository.
-
-`requirements-confidential-crypto.txt` pins `pqcrypto==0.3.4` deliberately —
-the version whose API the reference package itself needs, which is what
-makes same-process parity testing possible (see that file's comment).
+`requirements-confidential-crypto.txt` pins `pqcrypto==1.0.0`, whose abi3
+wheels cover every CPython from 3.9 on (see that file's comment).
 
 Tests degrade gracefully (`pytest.mark.skipif`) when optional
 dependencies are not installed — never silently treated as passing.

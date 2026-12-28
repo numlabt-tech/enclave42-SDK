@@ -64,7 +64,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip
-          python -m pip install "cryptography>=43.0" "pqcrypto==0.3.4" pytest
+          python -m pip install "cryptography>=43.0" "pqcrypto==1.0.0" pytest
           PYTHONPATH="$PWD" python -m pytest enclave42/tests confidential/tests -m "source_only" -v
 
       - name: Set up pinned Rust toolchain ${{ env.CI_RUST_VERSION }}
@@ -948,3 +948,41 @@ jobs:
           print("RECEIPT_FIXTURE_SHA256="+fixture_sha)
           PYEOF
 
+
+      - name: Set up the oldest supported Python
+        id: py_oldest
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.9"
+          update-environment: false
+
+      - name: Set up the newest stable Python
+        id: py_newest
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.x"
+          update-environment: false
+
+      - name: Final wheel installs and works on the oldest and newest Python
+        run: |
+          set -euo pipefail
+          for PY in "${{ steps.py_oldest.outputs.python-path }}" "${{ steps.py_newest.outputs.python-path }}"; do
+            "$PY" --version
+            rm -rf py-range-venv
+            "$PY" -m venv py-range-venv
+            if [ -f py-range-venv/Scripts/python.exe ]; then VPY="$PWD/py-range-venv/Scripts/python.exe"; else VPY="$PWD/py-range-venv/bin/python"; fi
+            "$VPY" -m pip install --upgrade pip
+            "$VPY" -m pip install --only-binary=:all: "sdk/$FINAL_WHEEL_PATH"
+            (cd outside-repo && unset PYTHONPATH && "$VPY" -I - <<'PYEOF'
+          import sys
+          from enclave42 import Enclave42, ConfidentialResult, Enclave42Error
+          from confidential.providers.backend_01 import crypto_driver
+          from pqcrypto.kem.ml_kem_768 import keygen, encaps, decaps
+          assert crypto_driver.is_confidential_backend_crypto_driver_available()
+          pk, sk = keygen()
+          ct, ss = encaps(pk)
+          assert decaps(sk, ct) == ss and len(ct) == crypto_driver.MLKEM_CT_SIZE
+          print(f"PY_RANGE_INSTALL_OK python={sys.version.split()[0]}")
+          PYEOF
+            )
+          done

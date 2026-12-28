@@ -267,7 +267,7 @@ def test_pyproject_preserves_existing_release_metadata():
     assert data["readme"] == "README.md"
     assert data["requires-python"] == ">=3.9"
     assert "cryptography>=43.0" in data["dependencies"]
-    assert "pqcrypto==0.3.4" in data["dependencies"]
+    assert "pqcrypto==1.0.0" in data["dependencies"]
 
 
 def test_pyproject_package_discovery_rules_preserved():
