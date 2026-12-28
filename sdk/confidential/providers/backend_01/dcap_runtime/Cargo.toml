@@ -1,0 +1,64 @@
+[package]
+name = "dcap_runtime"
+version = "0.1.0"
+edition = "2021"
+publish = false
+# First-party Enclave42 code (see this crate's own description below).
+# Without this field cargo-deny fails on every target with
+# "error[unlicensed]: dcap_runtime = 0.1.0 is unlicensed": cargo's own
+# [package] manifest has no implicit license inheritance from anywhere
+# else in this repository (not from sdk/LICENSE, not from the repository
+# root LICENSE) -- an explicit `license` field is the only mechanism
+# Cargo/cargo-deny recognize. Matches the license of the whole Enclave42
+# SDK (Apache-2.0, see sdk/LICENSE) -- this first-party Rust crate is
+# part of that same SDK, not a separate project with its own license.
+license = "Apache-2.0"
+description = "Enclave42-controlled DCAP collateral retrieval + verification helper. Wraps dcap-qvl's official HttpClient/CollateralClient extension point with a redirect-disabled, proxy-disabled, destination-allowlisted HTTP transport. Never reimplements Intel DCAP collateral parsing, certificate extraction, endpoint construction, or cryptographic verification -- all of that remains dcap-qvl's own, unmodified responsibility."
+
+[lib]
+name = "dcap_runtime"
+path = "src/lib.rs"
+
+[[bin]]
+name = "dcap_runtime"
+path = "src/main.rs"
+
+[dependencies]
+# Exact pin -- never a floor/range. Upstream
+# commit e61f4fba357e96d68fc7d7be71635049841824fb (tag v0.6.3), read
+# directly from source before this crate was written (src/http.rs,
+# src/collateral.rs, src/verify.rs, src/policy/{mod,simple}.rs).
+dcap-qvl = { version = "=0.6.3", default-features = true }
+
+# Independent of dcap-qvl's own internal reqwest version -- the
+# HttpClient trait this helper implements has zero reqwest-specific
+# types in its signature (HttpResponse is dcap-qvl's own plain struct),
+# so this helper's reqwest major version is a fully separate choice.
+# rustls (not native-tls/OpenSSL) to match dcap-qvl's own TLS backend
+# choice and avoid a second TLS stack in the same process.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+url = "2"
+
+[dev-dependencies]
+# Test-only. Used exclusively by tests/offline_verification.rs's
+# now_from_collateral() helper (adapted directly from dcap-qvl's OWN
+# tests/verify_quote.rs, same MIT-licensed project) to compute a valid
+# "now" timestamp from the bundled genuine sample collateral's own
+# issue/expiry dates -- pure date arithmetic on already-fetched, already-
+# committed fixture data, never DCAP protocol/crypto reimplementation.
+# Both are already transitive dependencies of dcap-qvl itself
+# (default-x509 feature), so this adds no new dependency IDENTITY to
+# the build, only a direct (dev-only) edge to crates already present.
+chrono = { version = "0.4", default-features = false, features = ["alloc"] }
+x509-cert = { version = "0.3", default-features = false }
+der = { version = "0.8", default-features = false, features = ["alloc"] }
+
+[profile.release]
+opt-level = "z"
+codegen-units = 1
+strip = "symbols"

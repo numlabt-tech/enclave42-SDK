@@ -1,0 +1,147 @@
+# cargo-about config for the dcap_runtime verifier crate.
+#
+# This is the authoritative legal-notice generation config: cargo-about
+# (pinned CARGO_ABOUT_VERSION in .github/workflows/enclave42-sdk-wheels.yml)
+# collects the actual license file text and copyright attribution from
+# each release dependency's crate source, not merely its SPDX `license`
+# metadata field. The SPDX-only crates.io cross-check
+# (sdk/ci/licenses/generate_third_party_notices.py) informs the
+# per-crate overrides below and serves as an independent second
+# opinion, but it is not the legal-notice authority -- cargo-about's CI
+# run is.
+#
+# `accepted` below mirrors sdk/ci/licenses/deny.toml's global `allow`
+# list and `[[licenses.exceptions]]`: one policy, enforced by two
+# independent tools.
+
+# dcap_runtime itself is Enclave42's first-party crate (publish = false,
+# license = "Apache-2.0", see its Cargo.toml) and must never be listed
+# in sdk/THIRD_PARTY_NOTICES.txt. Checked against cargo-about's source
+# (src/licenses.rs, src/generate.rs, src/licenses/resolution.rs):
+# `private.ignore = true` marks every workspace member whose `publish`
+# field is empty (i.e. `publish = false`) with `LicenseInfo::Ignore`;
+# `resolve()` returns `None` for such crates, and `generate.rs` filters
+# them out of all three output collections (`overview`, `licenses`,
+# `crates`) via `filter_map(|(kl, res)| res.as_ref().map(...))` and an
+# explicit `!matches!(nfo.lic_info, LicenseInfo::Ignore)` filter. The
+# check applies only to publish-empty root crates; every third-party
+# crate in the resolved graph goes through the normal license-gathering
+# passes, so third-party coverage is not reduced.
+private = { ignore = true }
+
+accepted = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "CC0-1.0",
+    "Unlicense",
+    "Unicode-3.0",
+]
+
+# "0BSD" is intentionally absent: cargo-deny reported
+# `license-not-encountered: 0BSD` against the target-scoped dependency
+# graph, and the broader crates.io cache used by
+# generate_third_party_notices.py has no match either. An unused
+# allow-list entry is stale over-permission, so it was removed rather
+# than silenced via `unused-allowed-license = "allow"`.
+
+# Host triples of the workflow's four native runners (never
+# cross-compiled; see the matrix in enclave42-sdk-wheels.yml:
+# ubuntu-22.04, windows-2022, macos-15-intel, macos-14/arm64).
+# cargo-about, like cargo-deny's [graph].targets, performs real
+# per-target `cfg(...)` dependency resolution through the same
+# `cargo_metadata`/`krates` machinery cargo uses, as
+# `cargo build --target <triple>` would. For example, webpki-root-certs
+# is a dependency of rustls-platform-verifier only under
+# `[target.'cfg(target_arch = "wasm32")'.dependencies]` (see
+# rustls-platform-verifier 0.7.0's Cargo.toml), so it never enters the
+# resolved graph for any of these four triples. Each target's CI job
+# still runs this gate independently; no single run is assumed
+# equivalent to the other three.
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]
+
+# dcap_runtime's [dev-dependencies] (chrono, x509-cert, der -- used only
+# by tests/offline_verification.rs, never compiled into the release
+# binary) are release-irrelevant. No package is currently reachable only
+# from dev-dependencies, so this makes no practical difference today,
+# but it is set explicitly so the notice scope (release-linked crates
+# only) is stated in config rather than true by coincidence.
+ignore-dev-dependencies = true
+ignore-build-dependencies = false
+ignore-transitive-dependencies = false
+
+# NOTE: the confidence threshold is a CLI flag (`--threshold`), not an
+# about.toml field; see the workflow's
+# `cargo about generate --threshold 0.8 ...` invocation, which matches
+# deny.toml's confidence-threshold = 0.8.
+
+# Per-crate overrides, one per dependency whose license files/metadata
+# cargo-about may not resolve directly against the global `accepted`
+# list. Each mirrors deny.toml's `[[licenses.exceptions]]` entry for the
+# same crate, reviewed individually, never a wildcard. cargo-about's own
+# upstream about.toml carries analogous overrides for ring and
+# unicode-ident.
+#
+# cargo-about's opt-in `workarounds = [...]` mechanism has built-in
+# clarifications for "ring" and "unicode-ident"
+# (src/licenses/workarounds/{ring,unicode_ident}.rs). They are
+# deliberately not enabled: each is pinned to the LICENSE-file checksum
+# of the version it was written for, and the unicode-ident one expects
+# "Unicode-DFS-2016", which SPDX superseded with "Unicode-3.0" (the
+# license of the pinned unicode-ident 1.0.24). A stale clarification
+# could silently mismatch or not apply, so both overrides below are
+# derived from current crates.io data for the exact versions in
+# Cargo.lock. ring's list also includes "OpenSSL" and "MIT" defensively
+# (cargo-about's built-in ring clarification resolves older ring
+# LICENSE content to "ISC AND OpenSSL AND MIT"), so every detection
+# path has a correct permissive answer -- not because OpenSSL-licensed
+# code is known to be present in ring 0.17.14.
+
+[ring]
+accepted = ["ISC", "Apache-2.0", "OpenSSL", "MIT"]
+
+[aws-lc-rs]
+accepted = ["ISC", "Apache-2.0"]
+
+[aws-lc-sys]
+accepted = ["ISC", "Apache-2.0", "MIT", "BSD-3-Clause", "MIT-0"]
+
+[moka]
+accepted = ["MIT", "Apache-2.0"]
+
+[unicode-ident]
+accepted = ["MIT", "Apache-2.0", "Unicode-3.0"]
+
+# There is no webpki-root-certs override: cargo-deny reported
+# `license-exception-not-encountered: webpki-root-certs`, because that
+# crate is a dependency of rustls-platform-verifier only under a
+# wasm32-only `[target.cfg(...)]` section (plus `[dev-dependencies]`,
+# never shipped), so it is unreachable from the four release targets.
+# An override for a crate outside the resolved graph is stale
+# over-permission.
+#
+# webpki-roots (a different crate, same license family) is reachable:
+# reqwest's `rustls-tls` feature (requested by dcap_runtime's
+# Cargo.toml) expands to `rustls-tls-webpki-roots`, which depends on
+# `webpki-roots` as a plain, non-target-gated optional dependency (see
+# reqwest 0.12.28's Cargo.toml).
+[webpki-roots]
+accepted = ["CDLA-Permissive-2.0"]
+
+# r-efi's crates.io expression is "MIT OR Apache-2.0 OR
+# LGPL-2.1-or-later". There is deliberately no [r-efi] table: the
+# global `accepted` list already contains MIT and Apache-2.0, and either
+# alone satisfies this OR expression (cargo-about, like cargo-deny,
+# needs only one allowed alternative). An override naming a copyleft
+# license would grant broader permission than required. The registry
+# data is unchanged -- r-efi's expression still contains
+# "LGPL-2.1-or-later" as one alternative; only the policy relies on the
+# permissive ones.

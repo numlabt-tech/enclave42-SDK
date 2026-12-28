@@ -1,0 +1,118 @@
+[build-system]
+# >=77 is the documented minimum, not merely "whatever CI happens to
+# pin": setuptools' NEWS.rst entry for v77.0.0 (2025-03-19) is where PEP
+# 639 `project.license` as a plain SPDX string and `project.license-files`
+# were both introduced ("Added initial support for license expression
+# (PEP 639)"; "Store License-Files in .dist-info/licenses subfolder...
+# (PEP 639)"). The [project] table below uses both fields, so the floor
+# must be the version that introduced them. CI separately pins a newer
+# setuptools==84.0.0 (see .github/workflows/enclave42-sdk-wheels.yml's
+# "Install Python build tooling (pinned)" step); a CI pin newer than the
+# floor is normal.
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "enclave42"
+version = "0.1.3"
+description = "Enclave42 Python client, including the public Confidential inference facade."
+readme = "README.md"
+requires-python = ">=3.9"
+# PEP 639 SPDX license expression + license-files. setuptools 77.0.0 is
+# the documented minimum introducing both fields (see [build-system]
+# above). With the setuptools version CI pins (84.0.0),
+# prepare_metadata_for_build_wheel() produces "License-Expression:
+# Apache-2.0" and one "License-File:" entry per file listed below in the
+# generated METADATA, with the files materialized under
+# .dist-info/licenses/. The license file shipped in the wheel is
+# sdk/LICENSE.
+license = "Apache-2.0"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.txt", "NATIVE_LIBRARY_NOTICES.txt"]
+authors = [
+    { name = "Num Lab Tech" },
+]
+maintainers = [
+    { name = "Num Lab Tech" },
+]
+keywords = [
+    "confidential-computing",
+    "ai-inference",
+    "attestation",
+    "security",
+    "enclave42",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    # Deliberately NOT "License :: OSI Approved :: Apache Software
+    # License": setuptools (84.0.0) rejects this classifier with an
+    # InvalidConfigError once a PEP 639 `license` expression is declared
+    # ("License classifiers have been superseded by license
+    # expressions"). The License-Expression field is the single source
+    # of truth; adding the classifier would break the build.
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+    "Intended Audience :: Developers",
+]
+dependencies = [
+    "dcap-qvl==0.6.3; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "cryptography>=43.0",
+    "pqcrypto==0.3.4",
+]
+
+[project.scripts]
+enclave42-receipt-verify = "enclave42.security_receipt.verify_receipt:main"
+
+[project.optional-dependencies]
+# Strengthens Confidential attestation verification (real TDX quote
+# parsing/authenticity checks, real GPU attestation checks) beyond the
+# always-on, fail-closed baseline. Without these installed, the
+# corresponding verification dimension(s) degrade honestly to
+# UNSUPPORTED/UNVERIFIED -- never fabricated as VERIFIED -- so the base
+# package remains safe and importable without them. nv-attestation-sdk
+# is deprecated upstream; kept here only because it is what the current
+# GPU verification path integrates against.
+verification = [
+    "dcap-qvl==0.6.3; sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
+dev = [
+    "pytest",
+    # Only for sdk/ci/test_workflow_contract.py's static YAML assertions
+    # against .github/workflows/enclave42-sdk-wheels.yml -- never
+    # imported by any installed-package code or runtime path.
+    "pyyaml",
+    # Only for sdk/ci/{regenerate_manifest_after_repair,validate_wheel_record}.py
+    # and their tests, which shell out to `python -m wheel unpack/pack`.
+    # Pinned to the same version CI installs (see
+    # .github/workflows/enclave42-sdk-wheels.yml); never imported by the
+    # installed package.
+    "wheel==0.48.0",
+    # Only for sdk/ci/test_third_party_notices_generator.py's cross-check
+    # that sdk/ci/licenses/about.hbs renders license text byte-faithfully
+    # (no HTML-entity escaping). pybars3 implements the same Handlebars
+    # escape/triple-brace-raw semantics as the handlebars-rust crate
+    # cargo-about depends on, so it is a valid structural check of the
+    # template. It does not replace running cargo-about itself in CI and
+    # is never imported by the installed package. Pinned to the current
+    # PyPI release when the test was written.
+    "pybars3==0.9.7",
+]
+
+[project.urls]
+# Deliberately only the project homepage; no other URL is declared.
+Homepage = "https://enclave42.com"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["enclave42*", "confidential*"]
+exclude = ["*.tests", "*.tests.*"]
+
+[tool.setuptools.package-data]
+# The dcap_runtime verifier binary and its SHA-256 integrity manifest,
+# bundled per-platform by setup.py's build hook (see
+# _build_dcap_runtime_and_bundle()), never committed by hand. Nothing
+# matches this glob in a plain checkout; CI (see
+# .github/workflows/enclave42-sdk-wheels.yml) produces it before
+# building a wheel.
+"confidential.providers.backend_01.native" = ["*/*"]

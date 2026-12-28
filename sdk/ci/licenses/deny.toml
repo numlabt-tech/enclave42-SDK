@@ -1,0 +1,136 @@
+# cargo-deny license policy for the dcap_runtime verifier crate.
+#
+# The policy follows cargo-deny's current [licenses] schema (pinned
+# CARGO_DENY_VERSION in .github/workflows/enclave42-sdk-wheels.yml) and
+# an independent crates.io-based audit of the release-linked
+# dependencies (sdk/ci/licenses/generate_third_party_notices.py), which
+# found:
+#   - 0 missing/unknown licenses
+#   - 0 dependencies where a GPL/AGPL/LGPL-family term is REQUIRED for
+#     distribution (every dependency resolves via at least one allowed
+#     permissive license)
+#   - 1 dependency (r-efi 6.0.0, "MIT OR Apache-2.0 OR
+#     LGPL-2.1-or-later") whose registry expression includes an
+#     OPTIONAL copyleft OR-alternative alongside an allowed permissive
+#     one. It needs no exceptions entry: cargo-deny accepts an OR
+#     expression as soon as ONE alternative is in `allow`. This is not
+#     the same as "no GPL/AGPL/LGPL term appears in the data", and the
+#     cross-check report marks the entry as an optional copyleft
+#     alternative.
+#   - 7 dependencies with a compound ("A AND B") or non-standard but
+#     permissive (CDLA-Permissive-2.0) expression. That count comes from
+#     the broader, non-target-scoped cross-check; with per-target
+#     `cfg(...)` resolution only 6 of them need an exception below
+#     (webpki-root-certs is unreachable on all four release targets).
+# The cargo-deny run in CI (the workflow's "Cargo License Audit" step)
+# is the authoritative execution of this policy.
+#
+# cargo-deny's own output against the target-scoped graph also drove
+# these decisions:
+#   - dcap_runtime (Enclave42's first-party crate) declares
+#     `license = "Apache-2.0"` under [package] in its Cargo.toml, so
+#     cargo-deny validates it like any other resolved crate; no
+#     first-party exception or ignore is needed.
+#   - `license-exception-not-encountered: webpki-root-certs`: the
+#     exception was removed (unreachable on the four release targets,
+#     see the `[graph].targets` comment).
+#   - `license-not-encountered: 0BSD`: removed from `allow`, since no
+#     release-linked dependency's expression contains it (also
+#     confirmed by the crates.io cross-check).
+#
+# SCHEMA NOTE (per cargo-deny's published docs/changelog):
+# `[licenses].unlicensed`, `.deny`, `.copyleft`, `.allow-osi-fsf-free`,
+# and `.default` were removed from cargo-deny in 0.16.0 (2024), well
+# before the 0.20.2 version pinned here. cargo-deny now denies every
+# license by default and only the `allow` list (plus per-crate
+# `exceptions`) can permit one. There is deliberately no `deny = [...]`
+# list and no `unlicensed = "deny"` line: unlicensed/unresolved
+# dependencies and any license not in `allow`/`exceptions` already fail
+# closed, and the obsolete fields would be a hard config error on
+# 0.20.2 rather than silently ignored.
+# The `version` field (`[licenses].version = 2`) is documented as no
+# longer used and is omitted.
+
+[graph]
+all-features = false
+no-default-features = false
+# When `targets` is omitted, cargo-deny "will consider every single
+# crate that is resolved by cargo, including target specific
+# dependencies" -- the full graph across every possible target. That
+# default is deterministic across hosts, but it is broader than
+# sdk/ci/licenses/about.toml's explicit `targets` list and could demand
+# review of a license that only appears on a target this project never
+# ships. It is narrowed to the same four release triples as about.toml
+# (same strings, same order) so the license policy gate and the notice
+# generation gate evaluate the same release universe. See
+# test_cargo_deny_and_about_target_scopes_are_identical
+# (sdk/ci/test_workflow_contract.py).
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]
+
+[licenses]
+# Confidence threshold for cargo-deny's license-text detection
+# (distinct from the SPDX `license` field) -- kept at a cautious,
+# standard default rather than loosened to suppress false positives.
+confidence-threshold = 0.8
+
+# Deny-by-default (cargo-deny's built-in behavior, not configured
+# here): any dependency whose resolved SPDX expression cannot be
+# satisfied by this list, or by a per-crate exception below, is a hard
+# policy violation -- including any GPL/AGPL/LGPL-only dependency, any
+# unlicensed dependency, and anything unknown. No separate
+# `deny`/`unlicensed` field exists or is needed.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "CC0-1.0",
+    "Unlicense",
+    "Unicode-3.0",
+]
+# "0BSD" is intentionally absent (see above): an allow-list entry with
+# no matching crate in the target-scoped graph is stale
+# over-permission, which cargo-deny's `unused-allowed-license` warning
+# exists to surface, so it is removed rather than silenced.
+
+# Per-crate exceptions for the dependencies with a compound or
+# non-standard license expression, each reviewed individually, never a
+# wildcard. All are permissive in substance: ring, aws-lc-rs,
+# aws-lc-sys, moka and unicode-ident use a compound "AND" of
+# allowlisted permissive licenses (all listed license texts must be
+# retained together, not a free choice of one); webpki-roots uses
+# CDLA-Permissive-2.0, a permissive DATA license, because it bundles
+# Mozilla's root certificate bundle rather than source code. None is
+# GPL/AGPL/LGPL/proprietary/custom, but they are still flagged as
+# review-required by the crates.io cross-check rather than treated as
+# equivalent to a single simple permissive license. r-efi needs no
+# entry here: its optional LGPL OR-alternative is already satisfied by
+# `allow`. webpki-root-certs (distinct from webpki-roots) has no entry
+# because it is wasm32-only / dev-dependency-only and never resolved
+# for the four release targets.
+exceptions = [
+    { allow = ["ISC", "Apache-2.0"], crate = "ring" },
+    { allow = ["ISC", "Apache-2.0"], crate = "aws-lc-rs" },
+    { allow = ["ISC", "Apache-2.0", "MIT", "BSD-3-Clause", "MIT-0"], crate = "aws-lc-sys" },
+    { allow = ["MIT", "Apache-2.0"], crate = "moka" },
+    { allow = ["MIT", "Apache-2.0", "Unicode-3.0"], crate = "unicode-ident" },
+    { allow = ["CDLA-Permissive-2.0"], crate = "webpki-roots" },
+]
+
+[bans]
+# Duplicate-version and ban-list policy is a separate concern from
+# license compliance; left at cargo-deny's permissive default so the
+# only effective gate in this config is the [licenses] table above.
+multiple-versions = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

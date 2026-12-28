@@ -1,0 +1,21 @@
+{
+  "_comment": "Canonical shape of the gateway's confidential session response, shared with the gateway's own test suite so both schemas cannot silently diverge.",
+  "session_id": "cs_00000000-0000-4000-8000-000000000000",
+  "model": "deepseek-v3-tee",
+  "crypto_suite": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+  "protocol_profile": "confidential-e2ee-v1",
+  "verification_profile": "tdx-gpu-attestation-v1",
+  "public_key_material": "ZmFrZS1wdWJsaWMta2V5LWJhc2U2NA==",
+  "expires_at": "2026-08-28T09:00:00Z",
+  "capabilities": {
+    "streaming": true,
+    "evidenceAvailable": true,
+    "freshEvidenceSupported": true,
+    "hardwareAttestationSupported": true,
+    "gpuAttestationSupported": true,
+    "publicKeyBindingSupported": true,
+    "clientVerifiable": true,
+    "exactWorkloadBindingSupported": false,
+    "exactModelRevisionBindingSupported": false
+  }
+}

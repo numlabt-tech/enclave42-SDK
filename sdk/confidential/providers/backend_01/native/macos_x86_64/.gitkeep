@@ -1,0 +1,6 @@
+This directory is populated by CI only (see
+.github/workflows/enclave42-sdk-wheels.yml and setup.py's
+_build_dcap_runtime_and_bundle()) with a real, freshly-built
+dcap_runtime binary and its native_manifest.json integrity manifest,
+built natively on a macOS Intel (x86_64) runner. Nothing here is
+committed by hand, and no binary is committed by hand.

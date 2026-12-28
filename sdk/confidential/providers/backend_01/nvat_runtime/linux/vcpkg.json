@@ -1,0 +1,17 @@
+{
+  "name": "enclave42-nvattest-linux",
+  "version-string": "1.2.2",
+  "description": "Native dependencies of nvattest (NVIDIA attestation SDK CLI) for linux_x86_64. Versions are fixed by builtin-baseline, which must match ../windows/vcpkg.json (checked by sdk/ci/windows_nvattest_source.py pins).",
+  "builtin-baseline": "d12b26e7d4e0a3c12060997f39bd92a55ffa83e5",
+  "dependencies": [
+    {
+      "name": "curl",
+      "features": ["openssl"]
+    },
+    "libxml2",
+    "openssl",
+    "pkgconf",
+    "xmlsec",
+    "zlib"
+  ]
+}

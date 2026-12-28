@@ -1,0 +1,18 @@
+# Exact-path rules only: no wildcard and no global whitespace override.
+
+# Generated third-party notice (cargo-about). CI normalizes the fresh
+# output to LF before diffing it against this tracked copy, so the
+# tracked copy is pinned to LF on every platform. It carries verbatim
+# upstream license text with trailing spaces that must not be altered.
+sdk/THIRD_PARTY_NOTICES.txt text eol=lf -whitespace
+
+# Generated native-library notice (generate_native_library_notices.py),
+# diffed in CI against a fresh generation, so pinned to LF. It carries
+# verbatim upstream license text with trailing spaces.
+sdk/NATIVE_LIBRARY_NOTICES.txt text eol=lf -whitespace
+
+# A unified-diff patch carries upstream context lines with trailing spaces.
+sdk/confidential/providers/backend_01/nvat_runtime/patches/0001-enclave42-bounded-http-and-caches.patch -whitespace
+
+# Golden vectors are hash-pinned: keep them byte-identical on every platform.
+sdk/enclave42/tests/fixtures/security_receipt_golden_vectors.json text eol=lf

@@ -1,0 +1,904 @@
+name: Enclave42 SDK Release Validation
+
+# Builds and tests the enclave42 wheel for every supported target
+# (linux_x86_64, windows_x86_64, macos_x86_64, macos_arm64), each natively
+# on a runner of its own OS and architecture. Wheels are uploaded as
+# workflow artifacts for inspection only: this workflow never publishes
+# anything (no PyPI upload, no token, no API key).
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - "sdk/**"
+      - ".github/workflows/enclave42-sdk-wheels.yml"
+  pull_request:
+    paths:
+      - "sdk/**"
+      - ".github/workflows/enclave42-sdk-wheels.yml"
+
+permissions:
+  contents: read
+
+env:
+  CI_RUST_VERSION: "1.99.0"
+  CI_PYTHON_VERSION: "3.11"
+  CARGO_DENY_VERSION: "0.20.2"
+  CARGO_ABOUT_VERSION: "0.9.2"
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux_x86_64
+            os: ubuntu-22.04
+          - target: windows_x86_64
+            os: windows-2022
+          - target: macos_x86_64
+            os: macos-15-intel
+          - target: macos_arm64
+            # macos-14 was retired: GitHub now rejects it ("The configuration
+            # 'macos-14-arm64-us-default' is not supported"). macos-15 is the
+            # documented Apple Silicon runner.
+            os: macos-15
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python ${{ env.CI_PYTHON_VERSION }}
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: ${{ env.CI_PYTHON_VERSION }}
+
+      - name: Source-repository test suite (source_only tests, against repository source)
+        if: matrix.target == 'linux_x86_64'
+        working-directory: sdk
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install "cryptography>=43.0" "pqcrypto==0.3.4" pytest
+          PYTHONPATH="$PWD" python -m pytest enclave42/tests confidential/tests -m "source_only" -v
+
+      - name: Set up pinned Rust toolchain ${{ env.CI_RUST_VERSION }}
+        uses: dtolnay/rust-toolchain@7e38f4b43b4db5c8dd498af069a4f6196df1d067 # v1 (2026-10-01 pin)
+        with:
+          toolchain: ${{ env.CI_RUST_VERSION }}
+
+      - name: Mandatory forbidden-identities secret check (fails closed, never a warning)
+        run: |
+          set -euo pipefail
+          if [ -z "${{ secrets.ENCLAVE42_FORBIDDEN_IDENTITIES }}" ]; then
+            echo "::error::ENCLAVE42_FORBIDDEN_IDENTITIES repository secret is not set. This is a hard requirement -- no trusted artifact can be produced without the provider-identity scan it enables. Set the secret before re-running."
+            exit 1
+          fi
+          echo "forbidden-identities secret present (value itself never logged)"
+
+      - name: Provider-identity scan of the repository checkout (counts only, never the token)
+        env:
+          ENCLAVE42_FORBIDDEN_IDENTITIES_FILE: ${{ runner.temp }}/forbidden-identities-source.txt
+          ENCLAVE42_CI_STRICT: "1"
+        run: |
+          set -euo pipefail
+          printf '%s' "${{ secrets.ENCLAVE42_FORBIDDEN_IDENTITIES }}" > "$ENCLAVE42_FORBIDDEN_IDENTITIES_FILE"
+          python sdk/ci/scan_forbidden_identities.py .
+          rm -f "$ENCLAVE42_FORBIDDEN_IDENTITIES_FILE"
+
+      - name: Record toolchain versions
+        run: |
+          python --version
+          rustc --version
+          cargo --version
+          python -c "import platform; print(platform.system(), platform.machine())"
+
+      - name: cargo build --release --locked (dcap_runtime)
+        working-directory: sdk/confidential/providers/backend_01/dcap_runtime
+        run: cargo build --release --locked
+
+      - name: Determine target binary filename
+        id: target
+        run: |
+          case "${{ matrix.target }}" in
+            windows_x86_64) echo "binary_filename=dcap_runtime.exe" >> "$GITHUB_OUTPUT" ;;
+            *) echo "binary_filename=dcap_runtime" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - name: Audit the built dcap_runtime binary (Linux/macOS)
+        if: runner.os != 'Windows'
+        working-directory: sdk/confidential/providers/backend_01/dcap_runtime
+        run: |
+          set -euo pipefail
+          BIN="target/release/${{ steps.target.outputs.binary_filename }}"
+          test -f "$BIN"
+          test -s "$BIN"
+          file "$BIN"
+          shasum -a 256 "$BIN"
+          if [ "${{ runner.os }}" = "Linux" ]; then
+            echo "--- dynamic libraries (ldd) ---"
+            ldd "$BIN" || true
+            UNRESOLVED=$(ldd "$BIN" 2>/dev/null | grep -c "not found" || true)
+            echo "UNRESOLVED_DYNAMIC_LIBRARIES=${UNRESOLVED:-0}"
+            if [ "${UNRESOLVED:-0}" -ne 0 ]; then
+              echo "::error::dcap_runtime has unresolved dynamic libraries"
+              exit 1
+            fi
+          else
+            echo "--- linked libraries (otool -L) ---"
+            otool -L "$BIN"
+          fi
+
+      - name: Audit the built dcap_runtime binary (Windows)
+        if: runner.os == 'Windows'
+        working-directory: sdk/confidential/providers/backend_01/dcap_runtime
+        shell: pwsh
+        run: |
+          $bin = "target/release/${{ steps.target.outputs.binary_filename }}"
+          if (-not (Test-Path $bin)) { throw "binary not found: $bin" }
+          Get-Item $bin | Format-List Length, FullName
+          (Get-FileHash -Algorithm SHA256 $bin).Hash
+
+      - name: Windows native dependency audit (dumpbin, where available)
+        if: runner.os == 'Windows'
+        working-directory: sdk/confidential/providers/backend_01/dcap_runtime
+        shell: pwsh
+        run: |
+          $dumpbin = Get-Command dumpbin -ErrorAction SilentlyContinue
+          if ($dumpbin) {
+            & dumpbin /DEPENDENTS "target\release\${{ steps.target.outputs.binary_filename }}"
+            if ($LASTEXITCODE -ne 0) {
+              throw "dumpbin /DEPENDENTS failed with exit code $LASTEXITCODE"
+            }
+          } else {
+            Write-Host "dumpbin not on PATH in this shell -- delvewheel's own analysis at the wheel-repair step below is the authoritative dependency check for this target."
+          }
+
+      - name: Provider-identity + secret scan of the built binary (counts only, never the token)
+        env:
+          ENCLAVE42_FORBIDDEN_IDENTITIES_FILE: ${{ runner.temp }}/forbidden-identities.txt
+        run: |
+          set -euo pipefail
+          printf '%s' "${{ secrets.ENCLAVE42_FORBIDDEN_IDENTITIES }}" > "$ENCLAVE42_FORBIDDEN_IDENTITIES_FILE"
+          BIN="sdk/confidential/providers/backend_01/dcap_runtime/target/release/${{ steps.target.outputs.binary_filename }}"
+          if command -v strings >/dev/null 2>&1; then
+            MATCHES=$(strings "$BIN" | grep -ioFf "$ENCLAVE42_FORBIDDEN_IDENTITIES_FILE" | wc -l || true)
+          else
+            MATCHES=$(grep -aioFf "$ENCLAVE42_FORBIDDEN_IDENTITIES_FILE" "$BIN" | wc -l || true)
+          fi
+          echo "BINARY_PROVIDER_IDENTITY_MATCHES=${MATCHES:-0}"
+          if [ "${MATCHES:-0}" -ne 0 ]; then
+            echo "::error::forbidden provider identity found inside the compiled dcap_runtime binary"
+            exit 1
+          fi
+          rm -f "$ENCLAVE42_FORBIDDEN_IDENTITIES_FILE"
+          SECRET_MATCHES=$(grep -aicE "api[_-]?key=[A-Za-z0-9]|secret=[A-Za-z0-9]|BEGIN (RSA|EC|OPENSSH) PRIVATE KEY" "$BIN" || true)
+          echo "BINARY_SECRET_MATCHES=${SECRET_MATCHES:-0}"
+          if [ "${SECRET_MATCHES:-0}" -ne 0 ]; then
+            echo "::error::secret-shaped pattern found inside the compiled dcap_runtime binary"
+            exit 1
+          fi
+
+      - name: Cargo License Audit (cargo-deny policy gate + third-party notices reproducibility)
+        working-directory: sdk/confidential/providers/backend_01/dcap_runtime
+        run: |
+          set -euo pipefail
+          cargo install cargo-deny --version "$CARGO_DENY_VERSION" --locked
+          cargo deny --config ../../../../ci/licenses/deny.toml check licenses
+
+          cargo install cargo-about --version "$CARGO_ABOUT_VERSION" --locked --features cli
+          cargo about generate \
+            --fail \
+            --locked \
+            --threshold 0.8 \
+            --config ../../../../ci/licenses/about.toml \
+            --output-file "${{ runner.temp }}/THIRD_PARTY_NOTICES.fresh.txt" \
+            ../../../../ci/licenses/about.hbs
+
+          python3 ../../../../ci/licenses/normalize_third_party_notice.py \
+            "${{ runner.temp }}/THIRD_PARTY_NOTICES.fresh.txt"
+
+          if ! diff -q "${{ runner.temp }}/THIRD_PARTY_NOTICES.fresh.txt" ../../../../THIRD_PARTY_NOTICES.txt > /dev/null; then
+            echo "::error::sdk/THIRD_PARTY_NOTICES.txt is stale, or cargo-about's real generation output changed -- tracked THIRD_PARTY_NOTICES is stale or generation changed. This job stops here: no wheel from this run is release-approved. Download this run's own third-party-notices-fresh-${{ matrix.target }} artifact (uploaded next, even on this failure), replace sdk/THIRD_PARTY_NOTICES.txt with its exact (CRLF->LF-normalized) content, re-run sdk/ci's local test suite, then commit and push that replacement."
+            diff "${{ runner.temp }}/THIRD_PARTY_NOTICES.fresh.txt" ../../../../THIRD_PARTY_NOTICES.txt || true
+            exit 1
+          fi
+          echo "THIRD_PARTY_NOTICE_REPRODUCIBILITY_GATE=PASS"
+
+      - name: Upload freshly generated THIRD_PARTY_NOTICES.txt (always, for forensics/update even when the diff above fails)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 (same real pin already used elsewhere in this workflow -- never a separately-guessed SHA)
+        with:
+          name: third-party-notices-fresh-${{ matrix.target }}
+          path: ${{ runner.temp }}/THIRD_PARTY_NOTICES.fresh.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Install Python build tooling (pinned)
+        run: python -m pip install --upgrade pip && python -m pip install "build==1.6.1" "wheel==0.48.0" "setuptools==84.0.0"
+
+      # ------------------------------------------------------------------
+      # WINDOWS_NVATTEST_FROM_PINNED_SOURCE: on windows_x86_64 the NVIDIA
+      # nvattest CLI is compiled HERE, from the same pinned NVIDIA commit
+      # as the Linux runtime (EXPECTED["source_commit"] in
+      # packaged_nvattest.py), with the same 0001 patch plus the
+      # 0002 Windows port, and never from a hand-staged binary.
+      # Every input is pinned by hash or by full commit id and read from
+      # files already in this repository (no second source of truth):
+      #   - NVIDIA source commit and vcpkg commit: windows_nvattest_source.py pins
+      #   - patch SHA-256s: windows_nvattest_source.py PATCHES
+      #   - C/C++ dependencies: nvat_runtime/windows/vcpkg.json (builtin-baseline)
+      # The build is fully static (/MT): windows_nvattest_finalize.py
+      # refuses any import that is not a Windows system DLL, so the wheel
+      # needs no Visual C++ redistributable and delvewheel vendors nothing.
+      # It then stages nvattest.exe + nvat_manifest.json for the wheel,
+      # seals its SHA-256 into packaged_nvattest.py (WINDOWS_FINALIZE
+      # marker) and writes that SHA-256 to this job's summary.
+      # Both clones go under RUNNER_TEMP, never into the workspace.
+      # ------------------------------------------------------------------
+      - name: Fetch pinned NVIDIA attestation-sdk + vcpkg sources (Windows nvattest)
+        if: runner.os == 'Windows'
+        id: nvat_pins
+        run: |
+          set -euo pipefail
+          python sdk/ci/windows_nvattest_source.py pins | tee -a "$GITHUB_OUTPUT"
+          eval "$(python sdk/ci/windows_nvattest_source.py pins)"
+          fetch_pinned() {
+            local url="$1" commit="$2" dest="$3"
+            git init -q "$dest"
+            git -C "$dest" config core.autocrlf false
+            git -C "$dest" fetch -q --depth 1 "$url" "$commit"
+            git -C "$dest" checkout -q --detach FETCH_HEAD
+            test "$(git -C "$dest" rev-parse HEAD)" = "$commit"
+          }
+          fetch_pinned https://github.com/NVIDIA/attestation-sdk.git "$NVIDIA_COMMIT" "$RUNNER_TEMP/nvidia-attestation-sdk"
+          fetch_pinned https://github.com/microsoft/vcpkg.git "$VCPKG_COMMIT" "$RUNNER_TEMP/vcpkg"
+
+      - name: Apply pinned Enclave42 patches to the NVIDIA source (Windows nvattest)
+        if: runner.os == 'Windows'
+        working-directory: sdk
+        run: python ci/windows_nvattest_source.py apply "$RUNNER_TEMP/nvidia-attestation-sdk"
+
+      - name: Compile nvattest.exe, static /MT (Windows nvattest)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          call "%RUNNER_TEMP%\vcpkg\bootstrap-vcpkg.bat" -disableMetrics || exit /b 1
+          set "VCPKG_ROOT=%RUNNER_TEMP%\vcpkg"
+          call sdk\confidential\providers\backend_01\nvat_runtime\windows\build-nvattest.cmd "%RUNNER_TEMP%\nvidia-attestation-sdk" "%RUNNER_TEMP%\nvattest-build" || exit /b 1
+
+      - name: Fingerprint + seal nvattest.exe (WINDOWS_FINALIZE, Windows nvattest)
+        if: runner.os == 'Windows'
+        working-directory: sdk
+        run: python ci/windows_nvattest_finalize.py "$RUNNER_TEMP/nvattest-build/nvattest.exe"
+
+      # ------------------------------------------------------------------
+      # MACOS_NVATTEST_FROM_PINNED_SOURCE: on macos_arm64 and macos_x86_64
+      # the nvattest CLI is compiled HERE from exactly the same pinned
+      # inputs as Windows: the same NVIDIA commit, the same 0001 + 0002
+      # patches (applied and hash-checked by windows_nvattest_source.py),
+      # and the same vcpkg baseline (nvat_runtime/macos/vcpkg.json must
+      # repeat the Windows one; `pins` refuses a mismatch).
+      # Each wheel carries ONE thin binary for its own architecture, linked
+      # statically against everything but libraries and frameworks shipped
+      # with macOS, with an ad-hoc code signature (required on Apple
+      # Silicon). macos_nvattest_finalize.py refuses anything else (fat
+      # binary, wrong architecture, a non-system library, a minimum macOS
+      # above the target's floor, no signature, a wrong `nvattest version`),
+      # then stages it + nvat_manifest.json and seals its SHA-256 into
+      # packaged_nvattest.py (MACOS_FINALIZE marker).
+      # Build tools come from Homebrew; nothing from Homebrew may end up
+      # linked (the finalize allowlist is /usr/lib/ and /System/Library/).
+      # Both clones go under RUNNER_TEMP, never into the workspace.
+      # ------------------------------------------------------------------
+      - name: Fetch pinned NVIDIA attestation-sdk + vcpkg sources (macOS nvattest)
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          eval "$(python sdk/ci/windows_nvattest_source.py pins)"
+          fetch_pinned() {
+            local url="$1" commit="$2" dest="$3"
+            git init -q "$dest"
+            git -C "$dest" config core.autocrlf false
+            git -C "$dest" fetch -q --depth 1 "$url" "$commit"
+            git -C "$dest" checkout -q --detach FETCH_HEAD
+            test "$(git -C "$dest" rev-parse HEAD)" = "$commit"
+          }
+          fetch_pinned https://github.com/NVIDIA/attestation-sdk.git "$NVIDIA_COMMIT" "$RUNNER_TEMP/nvidia-attestation-sdk"
+          fetch_pinned https://github.com/microsoft/vcpkg.git "$VCPKG_COMMIT" "$RUNNER_TEMP/vcpkg"
+
+      - name: Apply pinned Enclave42 patches to the NVIDIA source (macOS nvattest)
+        if: runner.os == 'macOS'
+        working-directory: sdk
+        run: python ci/windows_nvattest_source.py apply "$RUNNER_TEMP/nvidia-attestation-sdk"
+
+      - name: Compile nvattest, static, ad-hoc signed (macOS nvattest)
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          brew install ninja autoconf autoconf-archive automake libtool
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          VCPKG_ROOT="$RUNNER_TEMP/vcpkg" bash sdk/confidential/providers/backend_01/nvat_runtime/macos/build-nvattest.sh \
+            "$RUNNER_TEMP/nvidia-attestation-sdk" "$RUNNER_TEMP/nvattest-build" "${{ matrix.target }}"
+
+      - name: Fingerprint + seal nvattest (MACOS_FINALIZE, macOS nvattest)
+        if: runner.os == 'macOS'
+        working-directory: sdk
+        run: python ci/macos_nvattest_finalize.py "$RUNNER_TEMP/nvattest-build/nvattest" "${{ matrix.target }}"
+
+      # ------------------------------------------------------------------
+      # LINUX_NVATTEST_FROM_PINNED_SOURCE: on linux_x86_64 the nvattest CLI
+      # is compiled HERE from the same pinned inputs as Windows and macOS:
+      # the same NVIDIA commit, the same 0001 + 0002 patches (applied and
+      # hash-checked by windows_nvattest_source.py) and the same vcpkg
+      # baseline (nvat_runtime/linux/vcpkg.json must repeat the Windows one).
+      # The NVIDIA dependencies, libstdc++ and libgcc are linked statically,
+      # so the binary loads only glibc libraries. linux_nvattest_finalize.py
+      # refuses anything else (another architecture, a non-glibc library, an
+      # RPATH, a glibc newer than the manylinux_2_34 floor, a compiled-in
+      # distribution-specific CA path, a wrong `nvattest version`), then
+      # stages it + nvat_manifest.json and seals its SHA-256 into
+      # packaged_nvattest.py (LINUX_FINALIZE marker). ubuntu-22.04 is used
+      # so that the binary needs no glibc newer than 2.35.
+      # ------------------------------------------------------------------
+      - name: Fetch pinned NVIDIA attestation-sdk + vcpkg sources (Linux nvattest)
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          eval "$(python sdk/ci/windows_nvattest_source.py pins)"
+          fetch_pinned() {
+            local url="$1" commit="$2" dest="$3"
+            git init -q "$dest"
+            git -C "$dest" config core.autocrlf false
+            git -C "$dest" fetch -q --depth 1 "$url" "$commit"
+            git -C "$dest" checkout -q --detach FETCH_HEAD
+            test "$(git -C "$dest" rev-parse HEAD)" = "$commit"
+          }
+          fetch_pinned https://github.com/NVIDIA/attestation-sdk.git "$NVIDIA_COMMIT" "$RUNNER_TEMP/nvidia-attestation-sdk"
+          fetch_pinned https://github.com/microsoft/vcpkg.git "$VCPKG_COMMIT" "$RUNNER_TEMP/vcpkg"
+
+      - name: Apply pinned Enclave42 patches to the NVIDIA source (Linux nvattest)
+        if: runner.os == 'Linux'
+        working-directory: sdk
+        run: python ci/windows_nvattest_source.py apply "$RUNNER_TEMP/nvidia-attestation-sdk"
+
+      - name: Compile nvattest, static (Linux nvattest)
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build autoconf autoconf-archive automake libtool pkg-config zip
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          VCPKG_ROOT="$RUNNER_TEMP/vcpkg" bash sdk/confidential/providers/backend_01/nvat_runtime/linux/build-nvattest.sh \
+            "$RUNNER_TEMP/nvidia-attestation-sdk" "$RUNNER_TEMP/nvattest-build"
+
+      - name: Fingerprint + seal nvattest (LINUX_FINALIZE, Linux nvattest)
+        if: runner.os == 'Linux'
+        working-directory: sdk
+        run: python ci/linux_nvattest_finalize.py "$RUNNER_TEMP/nvattest-build/nvattest"
+
+      # The committed notices must be exactly what this build links: any
+      # change of NVIDIA source, vcpkg baseline or regorus lockfile shows up
+      # here instead of shipping a stale legal notice.
+      - name: Native library notices must match this build (Linux nvattest)
+        if: runner.os == 'Linux'
+        working-directory: sdk
+        run: |
+          set -euo pipefail
+          FRESH="$RUNNER_TEMP/NATIVE_LIBRARY_NOTICES.fresh.txt"
+          python ci/licenses/generate_native_library_notices.py \
+            "$RUNNER_TEMP/nvidia-attestation-sdk" "$RUNNER_TEMP/nvattest-build" x64-linux-nvat "$FRESH"
+          if ! diff -u NATIVE_LIBRARY_NOTICES.txt "$FRESH" > "$RUNNER_TEMP/native-notices.diff"; then
+            head -100 "$RUNNER_TEMP/native-notices.diff"
+            echo "::error::sdk/NATIVE_LIBRARY_NOTICES.txt does not match this build: regenerate it with ci/licenses/generate_native_library_notices.py"
+            exit 1
+          fi
+
+      - name: Build the enclave42 wheel
+        working-directory: sdk
+        run: python -m build --wheel
+
+      - name: Pre-repair architecture binding gate (macOS) -- MACOS_PRE_REPAIR_ARCH_BINDING_GATE
+        if: runner.os == 'macOS'
+        working-directory: sdk
+        run: |
+          set -euo pipefail
+          WHEEL=$(ls dist/*.whl)
+          case "${{ matrix.target }}" in
+            macos_x86_64) EXPECTED_ARCH=x86_64 ;;
+            macos_arm64) EXPECTED_ARCH=arm64 ;;
+            *) echo "::error::unexpected macOS matrix target ${{ matrix.target }}"; exit 1 ;;
+          esac
+
+          case "$WHEEL" in
+            *universal2*)
+              echo "::error::raw wheel $WHEEL claims universal2 -- forbidden; this architecture bundles exactly one native runtime per wheel"
+              exit 1
+              ;;
+            *"$EXPECTED_ARCH"*) : ;;
+            *)
+              echo "::error::raw wheel $WHEEL does not claim the expected architecture $EXPECTED_ARCH"
+              exit 1
+              ;;
+          esac
+
+          rm -rf /tmp/arch-gate-inspect && mkdir -p /tmp/arch-gate-inspect
+          python -c "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall('/tmp/arch-gate-inspect')" "$WHEEL"
+          BIN="/tmp/arch-gate-inspect/confidential/providers/backend_01/native/${{ matrix.target }}/dcap_runtime"
+          test -f "$BIN"
+          echo "--- file ---"
+          file "$BIN"
+          echo "--- lipo -archs ---"
+          ACTUAL_ARCHS=$(lipo -archs "$BIN")
+          echo "$ACTUAL_ARCHS"
+          if [ "$ACTUAL_ARCHS" != "$EXPECTED_ARCH" ]; then
+            echo "::error::bundled dcap_runtime reports architecture(s) '$ACTUAL_ARCHS', expected exactly '$EXPECTED_ARCH' (never a fat/universal2 binary)"
+            exit 1
+          fi
+          # MACOS_NVATTEST_ARCH_BINDING: the bundled nvattest is held to
+          # the same single-architecture rule as dcap_runtime.
+          NVAT="/tmp/arch-gate-inspect/confidential/providers/backend_01/native/${{ matrix.target }}/nvattest"
+          test -f "$NVAT"
+          file "$NVAT"
+          NVAT_ARCHS=$(lipo -archs "$NVAT")
+          echo "nvattest: $NVAT_ARCHS"
+          if [ "$NVAT_ARCHS" != "$EXPECTED_ARCH" ]; then
+            echo "::error::bundled nvattest reports architecture(s) '$NVAT_ARCHS', expected exactly '$EXPECTED_ARCH' (never a fat/universal2 binary)"
+            exit 1
+          fi
+          rm -rf /tmp/arch-gate-inspect
+
+      - name: Platform repair (LINUX_REPAIR_TOOLS_PINNED / MACOS_REPAIR_TOOLS_PINNED / WINDOWS_REPAIR_TOOLS_PINNED)
+        working-directory: sdk
+        run: |
+          set -euo pipefail
+          WHEEL=$(ls dist/*.whl)
+          mkdir -p repaired
+          case "${{ runner.os }}" in
+            Linux)
+              python -m pip install "auditwheel==6.8.2" "patchelf==0.19.1.0"
+              echo "--- auditwheel show (raw wheel) ---"
+              auditwheel show "$WHEEL"
+              echo "--- auditwheel repair ---"
+              auditwheel repair "$WHEEL" -w repaired
+              ;;
+            macOS)
+              python -m pip install "delocate==0.13.0"
+              echo "--- delocate-listdeps (raw wheel) ---"
+              delocate-listdeps "$WHEEL" || true
+              echo "--- delocate-wheel ---"
+              delocate-wheel -w repaired "$WHEEL"
+              ;;
+            Windows)
+              python -m pip install "delvewheel==1.13.1"
+              echo "--- delvewheel show (raw wheel) ---"
+              delvewheel show "$WHEEL" || true
+              echo "--- delvewheel repair ---"
+              delvewheel repair -w repaired "$WHEEL"
+              ;;
+          esac
+          REPAIRED_WHEEL=$(ls repaired/*.whl 2>/dev/null | head -1)
+          if [ -z "$REPAIRED_WHEEL" ]; then
+            echo "::warning::platform repair tool produced no output wheel (no eligible dependency to vendor is a normal, expected outcome for this binary -- see this workflow's own comments) -- using the original build as the final artifact instead"
+            cp "$WHEEL" repaired/
+            REPAIRED_WHEEL=$(ls repaired/*.whl)
+          fi
+          echo "FINAL_WHEEL_PATH=repaired/$(basename "$REPAIRED_WHEEL")" >> "$GITHUB_ENV"
+
+      - name: Final manifest + final RECORD (regenerate_manifest_after_repair.py)
+        working-directory: sdk
+        run: |
+          set -euo pipefail
+          python ci/regenerate_manifest_after_repair.py "$FINAL_WHEEL_PATH" "${{ matrix.target }}"
+
+      - name: RECORD validation (FINAL_WHEEL_RECORD_VALIDATOR_IMPLEMENTED -- hard gate before anything else trusts this wheel)
+        working-directory: sdk
+        run: python ci/validate_wheel_record.py "$FINAL_WHEEL_PATH"
+
+      - name: Final wheel platform tag must not be falsely pure
+        working-directory: sdk
+        run: |
+          set -euo pipefail
+          WHEEL="$FINAL_WHEEL_PATH"
+          case "$WHEEL" in
+            *py3-none-any.whl)
+              echo "::error::wheel is tagged py3-none-any despite bundling a native ${{ matrix.target }} binary"
+              exit 1
+              ;;
+          esac
+          echo "final wheel: $WHEEL"
+
+      - name: Inspect the built wheel contents
+        working-directory: sdk
+        run: |
+          set -euo pipefail
+          WHEEL="$FINAL_WHEEL_PATH"
+          python - "$WHEEL" "${{ matrix.target }}" "${{ steps.target.outputs.binary_filename }}" <<'PYEOF'
+          import sys, zipfile
+          path, target, binary_filename = sys.argv[1], sys.argv[2], sys.argv[3]
+          with zipfile.ZipFile(path) as z:
+              names = z.namelist()
+          required_substrings = [
+              "enclave42/__init__.py",
+              "confidential/__init__.py",
+              f"confidential/providers/backend_01/native/{target}/{binary_filename}",
+              f"confidential/providers/backend_01/native/{target}/native_manifest.json",
+          ]
+          missing = [r for r in required_substrings if not any(r in n for n in names)]
+          if missing:
+              print(f"::error::wheel is missing required content: {missing}")
+              sys.exit(1)
+          forbidden_substrings = [".env", "/.git/", "Cargo.toml", "/target/", "/tests/"]
+          leaked = [n for n in names for f in forbidden_substrings if f in n]
+          if leaked:
+              print(f"::error::wheel contains forbidden content: {leaked}")
+              sys.exit(1)
+          other_targets = {"linux_x86_64", "windows_x86_64", "macos_x86_64", "macos_arm64"} - {target}
+          for other in other_targets:
+              if any(f"native/{other}/dcap_runtime" in n for n in names):
+                  print(f"::error::wheel for {target} also bundles a binary for {other} -- ONE_NATIVE_RUNTIME_PER_WHEEL violated")
+                  sys.exit(1)
+          # WINDOWS_NVATTEST_IN_WHEEL: the windows_x86_64 wheel must carry
+          # nvattest.exe, and the FINAL wheel's copy (after delvewheel)
+          # must still have exactly the SHA-256 sealed into the wheel's
+          # own packaged_nvattest.py and nvat_manifest.json.
+          nvat_dir = "confidential/providers/backend_01/native/windows_x86_64/"
+          if target == "windows_x86_64":
+              import ast, hashlib, json, re
+              with zipfile.ZipFile(path) as z:
+                  exe = z.read(nvat_dir + "nvattest.exe")
+                  nvat_manifest = json.loads(z.read(nvat_dir + "nvat_manifest.json"))
+                  packaged = z.read("confidential/providers/backend_01/packaged_nvattest.py").decode("utf-8")
+              sealed = re.findall(r'^WINDOWS_NVATTEST_SHA256 = "([0-9a-f]{64})"  # WINDOWS_FINALIZE', packaged, re.M)
+              actual = hashlib.sha256(exe).hexdigest()
+              if sealed != [actual] or nvat_manifest["sha256"] != {"nvattest.exe": actual}:
+                  print(f"::error::nvattest.exe in the final wheel ({actual}) does not match its seal {sealed} / manifest {nvat_manifest['sha256']}")
+                  sys.exit(1)
+              print(f"WINDOWS_NVATTEST_SHA256={actual}")
+          elif any(nvat_dir in n for n in names):
+              print(f"::error::wheel for {target} bundles the windows_x86_64 nvattest runtime")
+              sys.exit(1)
+          # MACOS_NVATTEST_IN_WHEEL: a macOS wheel must carry its own
+          # target's nvattest, and the FINAL wheel's copy (after delocate)
+          # must still have exactly the SHA-256 sealed into the wheel's own
+          # packaged_nvattest.py and nvat_manifest.json. No other wheel may
+          # carry a macOS nvattest.
+          macos_targets = ("macos_x86_64", "macos_arm64")
+          if target in macos_targets:
+              import hashlib, json, re
+              mac_dir = f"confidential/providers/backend_01/native/{target}/"
+              with zipfile.ZipFile(path) as z:
+                  binary = z.read(mac_dir + "nvattest")
+                  mac_manifest = json.loads(z.read(mac_dir + "nvat_manifest.json"))
+                  packaged = z.read("confidential/providers/backend_01/packaged_nvattest.py").decode("utf-8")
+              sealed = re.findall(r'^MACOS_NVATTEST_SHA256 = "([0-9a-f]{64})"  # MACOS_FINALIZE', packaged, re.M)
+              actual = hashlib.sha256(binary).hexdigest()
+              if sealed != [actual] or mac_manifest["sha256"] != {"nvattest": actual} or mac_manifest["platform"] != target:
+                  print(f"::error::nvattest in the final wheel ({actual}) does not match its seal {sealed} / manifest {mac_manifest}")
+                  sys.exit(1)
+              print(f"MACOS_NVATTEST_SHA256={actual}")
+          for other in macos_targets:
+              if other != target and any(f"native/{other}/nvattest" in n or f"native/{other}/nvat_manifest.json" in n for n in names):
+                  print(f"::error::wheel for {target} bundles the {other} nvattest runtime")
+                  sys.exit(1)
+          # LINUX_NVATTEST_IN_WHEEL: the linux_x86_64 wheel must carry its
+          # nvattest with exactly the sealed SHA-256 after auditwheel, nothing
+          # vendored next to it, and the manylinux_2_34_x86_64 tag that
+          # linux_nvattest_finalize.py's glibc floor guarantees.
+          linux_dir = "confidential/providers/backend_01/native/linux_x86_64/"
+          if target == "linux_x86_64":
+              import hashlib, json, os, re
+              with zipfile.ZipFile(path) as z:
+                  binary = z.read(linux_dir + "nvattest")
+                  linux_manifest = json.loads(z.read(linux_dir + "nvat_manifest.json"))
+                  packaged = z.read("confidential/providers/backend_01/packaged_nvattest.py").decode("utf-8")
+              sealed = re.findall(r'^LINUX_NVATTEST_SHA256 = "([0-9a-f]{64})"  # LINUX_FINALIZE', packaged, re.M)
+              actual = hashlib.sha256(binary).hexdigest()
+              if sealed != [actual] or linux_manifest["sha256"] != {"nvattest": actual} or linux_manifest["platform"] != target:
+                  print(f"::error::nvattest in the final wheel ({actual}) does not match its seal {sealed} / manifest {linux_manifest}")
+                  sys.exit(1)
+              vendored = [n for n in names if n.split("/")[0].endswith(".libs")]
+              if vendored:
+                  print(f"::error::the linux wheel vendors shared libraries: {vendored}")
+                  sys.exit(1)
+              if not os.path.basename(path).endswith("-manylinux_2_34_x86_64.whl"):
+                  print(f"::error::linux wheel {os.path.basename(path)} is not tagged manylinux_2_34_x86_64")
+                  sys.exit(1)
+              print(f"LINUX_NVATTEST_SHA256={actual}")
+          elif any(linux_dir + "nvattest" in n or linux_dir + "nvat_manifest.json" in n for n in names):
+              print(f"::error::wheel for {target} bundles the linux_x86_64 nvattest runtime")
+              sys.exit(1)
+          PYEOF
+
+      - name: Provider-identity + secret scan of the full wheel contents
+        env:
+          ENCLAVE42_FORBIDDEN_IDENTITIES_FILE: ${{ runner.temp }}/forbidden-identities-wheel.txt
+          ENCLAVE42_CI_STRICT: "1"
+        working-directory: sdk
+        run: |
+          set -euo pipefail
+          printf '%s' "${{ secrets.ENCLAVE42_FORBIDDEN_IDENTITIES }}" > "$ENCLAVE42_FORBIDDEN_IDENTITIES_FILE"
+          rm -rf /tmp/wheel-inspect && mkdir -p /tmp/wheel-inspect
+          python -c "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall('/tmp/wheel-inspect')" "$FINAL_WHEEL_PATH"
+          python ci/scan_forbidden_identities.py /tmp/wheel-inspect
+          rm -f "$ENCLAVE42_FORBIDDEN_IDENTITIES_FILE"
+
+      - name: Upload wheel artifact (test artifact only -- never published)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: enclave42-${{ matrix.target }}-wheel
+          path: sdk/${{ env.FINAL_WHEEL_PATH }}
+          retention-days: 14
+
+      - name: Clean venv + install ONLY the final wheel
+        run: |
+          set -euo pipefail
+          python -m venv clean-install-venv
+          VENV_ROOT="$(cd clean-install-venv && pwd)"
+          if [ -f "$VENV_ROOT/Scripts/python.exe" ]; then
+            VENV_PYTHON="$VENV_ROOT/Scripts/python.exe"
+          elif [ -f "$VENV_ROOT/bin/python" ]; then
+            VENV_PYTHON="$VENV_ROOT/bin/python"
+          else
+            echo "::error::virtualenv Python executable not found under $VENV_ROOT"
+            exit 1
+          fi
+          [ -f "$VENV_PYTHON" ]
+          printf 'VENV_PYTHON=%s\n' "$VENV_PYTHON" >> "$GITHUB_ENV"
+          "$VENV_PYTHON" -m pip install --upgrade pip
+          "$VENV_PYTHON" -m pip install "sdk/$FINAL_WHEEL_PATH"
+
+      - name: Clean import, outside the repository, no PYTHONPATH
+        run: |
+          set -euo pipefail
+          mkdir -p outside-repo && cd outside-repo
+          unset PYTHONPATH
+          "$VENV_PYTHON" -c 'from enclave42 import Enclave42, ConfidentialResult, Enclave42Error; print("IMPORT_OK")'
+
+      - name: Real-target installed runtime discovery test (no mocking -- this runner's own actual platform)
+        run: |
+          set -euo pipefail
+          cd outside-repo
+          unset PYTHONPATH
+          "$VENV_PYTHON" - <<'PYEOF'
+          import hashlib, os, stat
+          from confidential.providers.backend_01 import native_runtime_resolver as resolver
+
+          platform_tag = resolver.resolve_platform_tag()
+          assert platform_tag == "${{ matrix.target }}", f"expected ${{ matrix.target }}, resolved {platform_tag}"
+
+          with resolver.materialized_dcap_runtime() as binary_path:
+              assert os.path.isfile(binary_path)
+              if os.name == "posix":
+                  assert stat.S_IMODE(os.stat(binary_path).st_mode) == 0o700
+                  assert stat.S_IMODE(os.stat(os.path.dirname(binary_path)).st_mode) == 0o700
+              assert "site-packages" not in binary_path
+              with open(binary_path, "rb") as f:
+                  actual = hashlib.sha256(f.read()).hexdigest()
+          manifest = resolver.load_manifest(platform_tag)
+          assert actual == manifest["sha256"]
+          print("INSTALLED_RUNTIME_DISCOVERY=PASS")
+          PYEOF
+
+      # WINDOWS_NVATTEST_INSTALLED: the installed wheel, outside the
+      # repository, materializes its own nvattest.exe (hash-checked
+      # against the seal by packaged_nvattest itself) and the binary
+      # runs and reports the pinned NVIDIA version. `nvattest version`
+      # is NOT an attestation verdict: it only proves the packaged binary
+      # starts on a clean Windows host.
+      - name: Installed nvattest.exe materializes + runs (Windows nvattest)
+        if: runner.os == 'Windows'
+        run: |
+          set -euo pipefail
+          cd outside-repo
+          unset PYTHONPATH
+          "$VENV_PYTHON" - <<'PYEOF'
+          import hashlib, os
+          from confidential.providers.backend_01 import packaged_nvattest as pn
+          from confidential.providers.backend_01.gpu_verifier import get_nvattest_version
+
+          assert pn.WINDOWS_NVATTEST_SHA256, "WINDOWS_NVATTEST_SHA256 is not sealed in the installed wheel"
+          with pn.materialized_nvattest() as (binary, directory):
+              assert "site-packages" not in binary
+              with open(binary, "rb") as f:
+                  assert hashlib.sha256(f.read()).hexdigest() == pn.WINDOWS_NVATTEST_SHA256
+          assert not os.path.exists(directory), f"materialized directory left behind: {directory}"
+
+          info = get_nvattest_version()
+          print(info)
+          assert info.available, info.error
+          assert info.raw_stdout.startswith(f"nvattest {pn.EXPECTED['nvidia_version']} (Windows/"), info.raw_stdout
+          print("INSTALLED_WINDOWS_NVATTEST=PASS")
+          PYEOF
+
+      # MACOS_NVATTEST_INSTALLED: same proof on macOS. The materialized copy
+      # must keep a valid code signature (it is written byte for byte, so the
+      # embedded ad-hoc signature still matches) and report the pinned NVIDIA
+      # version for this architecture. Not an attestation verdict.
+      - name: Installed nvattest materializes + runs (macOS nvattest)
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          cd outside-repo
+          unset PYTHONPATH
+          "$VENV_PYTHON" - <<'PYEOF'
+          import hashlib, os, platform, stat, subprocess
+          from confidential.providers.backend_01 import packaged_nvattest as pn
+          from confidential.providers.backend_01.gpu_verifier import get_nvattest_version
+
+          assert pn.MACOS_NVATTEST_SHA256, "MACOS_NVATTEST_SHA256 is not sealed in the installed wheel"
+          with pn.materialized_nvattest() as (binary, directory):
+              assert "site-packages" not in binary
+              assert stat.S_IMODE(os.stat(binary).st_mode) == 0o700
+              assert stat.S_IMODE(os.stat(directory).st_mode) == 0o700
+              with open(binary, "rb") as f:
+                  assert hashlib.sha256(f.read()).hexdigest() == pn.MACOS_NVATTEST_SHA256
+              subprocess.run(["codesign", "--verify", "--strict", binary], check=True)
+          assert not os.path.exists(directory), f"materialized directory left behind: {directory}"
+
+          info = get_nvattest_version()
+          print(info)
+          assert info.available, info.error
+          expected = f"nvattest {pn.EXPECTED['nvidia_version']} (Darwin/{platform.machine()})"
+          assert info.raw_stdout.startswith(expected), info.raw_stdout
+          print("INSTALLED_MACOS_NVATTEST=PASS")
+          PYEOF
+
+      # LINUX_NVATTEST_INSTALLED: same proof on Linux. Not an attestation verdict.
+      - name: Installed nvattest materializes + runs (Linux nvattest)
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          cd outside-repo
+          unset PYTHONPATH
+          "$VENV_PYTHON" - <<'PYEOF'
+          import hashlib, os, stat
+          from confidential.providers.backend_01 import packaged_nvattest as pn
+          from confidential.providers.backend_01.gpu_verifier import get_nvattest_version
+
+          assert pn.LINUX_NVATTEST_SHA256, "LINUX_NVATTEST_SHA256 is not sealed in the installed wheel"
+          with pn.materialized_nvattest() as (binary, directory):
+              assert "site-packages" not in binary
+              assert os.listdir(directory) == ["nvattest"]
+              assert stat.S_IMODE(os.stat(binary).st_mode) == 0o700
+              assert stat.S_IMODE(os.stat(directory).st_mode) == 0o700
+              with open(binary, "rb") as f:
+                  assert hashlib.sha256(f.read()).hexdigest() == pn.LINUX_NVATTEST_SHA256
+          assert not os.path.exists(directory), f"materialized directory left behind: {directory}"
+
+          info = get_nvattest_version()
+          print(info)
+          assert info.available, info.error
+          assert info.raw_stdout.startswith(f"nvattest {pn.EXPECTED['nvidia_version']} (Linux/x86_64)"), info.raw_stdout
+          print("INSTALLED_LINUX_NVATTEST=PASS")
+          PYEOF
+
+      - name: Run installed-package SDK + verifier + crypto tests
+        env:
+          ENCLAVE42_TEST_REPO_ROOT: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+
+          "$VENV_PYTHON" - <<'PYEOF'
+          import os
+          import enclave42
+          import confidential
+
+          workspace = os.environ["GITHUB_WORKSPACE"]
+          forbidden = (
+              os.path.join(workspace, "sdk") + os.sep,
+              os.path.join(workspace, "installed-enclave42-tests") + os.sep,
+              os.path.join(workspace, "installed-confidential-tests") + os.sep,
+          )
+
+          for name, module in (("enclave42", enclave42), ("confidential", confidential)):
+              resolved = os.path.abspath(module.__file__)
+              for bad_prefix in forbidden:
+                  assert not resolved.startswith(bad_prefix), (
+                      f"{name} resolved from a forbidden source ({resolved}) -- "
+                      "expected the clean virtualenv's installed wheel, not "
+                      "repository source or a copied test tree"
+                  )
+          print("INSTALLED_IMPORT_PROVENANCE_GATE=PASS")
+          PYEOF
+
+          "$VENV_PYTHON" -m pip install pytest
+          cp -r sdk/confidential/tests installed-confidential-tests
+          cp -r sdk/enclave42/tests installed-enclave42-tests
+
+          # SOURCE_REPOSITORY_TEST files audit repository source beyond
+          # what the wheel ships, so they are removed from the copied
+          # trees by an explicit, fully-enumerated, documented list (never
+          # an undocumented --ignore list). A pytest -m filter alone would
+          # not be enough: a module whose top-level import fails is a
+          # collection error, which aborts the run before any -m
+          # expression is evaluated.
+          # sdk/ci/test_installed_wheel_classification.py is the single
+          # source of truth for this list; the "Source-repository test
+          # suite" step still runs these files against repository source.
+          rm -f installed-confidential-tests/test_no_litellm_dependency.py
+
+          cd outside-repo
+          unset PYTHONPATH
+          "$VENV_PYTHON" -m pytest ../installed-enclave42-tests ../installed-confidential-tests -m "not source_only" --collect-only
+          "$VENV_PYTHON" -m pytest ../installed-enclave42-tests ../installed-confidential-tests -m "not source_only" -v
+
+      - name: Installed security receipt verifier, golden vectors + CLI (no source import)
+        env:
+          RECEIPT_REPO: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          cd outside-repo
+          unset PYTHONPATH
+          "$VENV_PYTHON" -I - <<'PYEOF'
+          import copy,hashlib,importlib.metadata,json,os,pathlib,subprocess,sys,sysconfig,tempfile
+          import enclave42
+          import enclave42.security_receipt as api
+          from enclave42.security_receipt import verify_envelope,load_manifest_public_key
+          import enclave42.security_receipt.canonicalize as canonical
+          import enclave42.security_receipt.schema as schema
+          import enclave42.security_receipt.verify_receipt as verifier
+          workspace=pathlib.Path(os.environ["RECEIPT_REPO"]).resolve()
+          for mod in (enclave42,api,canonical,schema,verifier):
+              f=pathlib.Path(mod.__file__).resolve()
+              assert f.is_relative_to(pathlib.Path(sys.prefix).resolve()),f"NOT_INSTALLED_VENV:{f}"
+              assert "site-packages" in f.parts,f"NOT_INSTALLED_WHEEL:{f}"
+          assert api.verify_envelope is verifier.verify_envelope
+          assert set(api.__all__)=={"ManifestError","load_manifest_public_key","verify_envelope"}
+          fixture_bytes=(workspace/"sdk/enclave42/tests/fixtures/security_receipt_golden_vectors.json").read_bytes()
+          fixture_sha=hashlib.sha256(fixture_bytes).hexdigest()
+          assert fixture_sha=="af66bab3dab07d425aeb8abf8034d65094efa4c64c668676b552506a9cf97b83"
+          fixtures=json.loads(fixture_bytes)
+          passed=failed=0
+          for v in fixtures["vectors"]:
+              if v.get("envelope") is None:continue
+              ok,_=verify_envelope(v["envelope"],v["verify_public_key"])
+              expected=v["expected_verify_result"]=="PASS"
+              assert ok is expected,f"GOLDEN_MISMATCH:{v['id']}"
+              passed+=int(expected)
+              failed+=int(not expected)
+          assert passed>=4 and failed>=10,(passed,failed)
+          v=next(x for x in fixtures["vectors"] if x["id"]=="01_minimal_valid")
+          kid=v["envelope"]["integrity"]["key_id"]
+          key=v["verify_public_key"]
+          eps=[e for e in importlib.metadata.distribution("enclave42").entry_points
+               if e.group=="console_scripts" and e.name=="enclave42-receipt-verify"]
+          assert len(eps)==1 and eps[0].value=="enclave42.security_receipt.verify_receipt:main"
+          cmd=pathlib.Path(sysconfig.get_path("scripts"))/("enclave42-receipt-verify.exe" if os.name=="nt" else "enclave42-receipt-verify")
+          assert cmd.is_file(),f"CLI_NOT_IN_WHEEL:{cmd}"
+          with tempfile.TemporaryDirectory(prefix="e42-receipt-") as root:
+              root=pathlib.Path(root)
+              receipt=root/"receipt.json"
+              manifest=root/"manifest.json"
+              receipt.write_text(json.dumps(v["envelope"]),encoding="utf-8")
+              entry={"key_id":kid,"public_key":key,"status":"active"}
+              def cli(args):
+                  return subprocess.run([str(cmd),"--receipt",str(receipt),*args],cwd=root,
+                      capture_output=True,text=True,timeout=25,env={**os.environ,"PYTHONPATH":""})
+              manifest.write_text(json.dumps({"keys":[entry]}),encoding="utf-8")
+              assert load_manifest_public_key(str(manifest),kid)==key
+              assert (r:=cli(["--manifest",str(manifest)])).returncode==0 and r.stdout.strip()=="PASS",(r.returncode,r.stdout[-200:],r.stderr[-200:])
+              for state in ("revoked","retired"):
+                  manifest.write_text(json.dumps({"keys":[{**entry,"status":state}]}),encoding="utf-8")
+                  r=cli(["--manifest",str(manifest)])
+                  assert r.returncode==1 and r.stdout.startswith("FAIL:"),(state,r.returncode)
+              tampered=copy.deepcopy(v["envelope"])
+              tampered["receipt"]["usage"]["total_tokens"]+=1
+              receipt.write_text(json.dumps(tampered),encoding="utf-8")
+              r=cli(["--public-key",key])
+              assert r.returncode==1 and r.stdout.startswith("FAIL:"),"TAMPER_ACCEPTED"
+              receipt.write_text(json.dumps(v["envelope"]),encoding="utf-8")
+              r=cli(["--public-key",fixtures["wrong_public_key_b64url"]])
+              assert r.returncode==1 and r.stdout.startswith("FAIL:"),"WRONG_KEY_ACCEPTED"
+          print("RECEIPT_INSTALLED_MODULE_PROVENANCE=PASS")
+          print("RECEIPT_GOLDEN_PASS="+str(passed))
+          print("RECEIPT_GOLDEN_EXPECTED_REJECTION="+str(failed))
+          print("RECEIPT_CLI_VALID_AND_NEGATIVE=PASS")
+          print("RECEIPT_FIXTURE_SHA256="+fixture_sha)
+          PYEOF
+

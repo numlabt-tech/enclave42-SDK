@@ -1,0 +1,36 @@
+# Optional, for providers/backend_01/tdx_verifier.py and gpu_verifier.py.
+# If either is not installed, the corresponding verification
+# dimension(s) degrade honestly to UNSUPPORTED/UNVERIFIED -- never
+# fabricated as VERIFIED. See both modules' own docstrings.
+#
+# dcap-qvl: real Intel DCAP quote parsing + cryptographic verification
+# (rejects malformed quote bytes; verifies cryptographic authenticity
+# against caller-supplied offline DCAP collateral). This Python
+# dependency is used ONLY for offline, non-network quote parsing
+# (tdx_verifier.py's
+# parse_quote_structurally()) -- network collateral retrieval now goes
+# exclusively through dcap_runtime/ (a separately-pinned Rust binary,
+# same commit, invoked via dcap_runtime_subprocess.py), because
+# dcap-qvl's Python bindings expose no way to disable redirect-
+# following or proxy inheritance on its own network path. See
+# tdx_verifier.py's fetch_and_verify_quote_authenticity() for how the
+# two compose, and dcap_runtime/src/lib.rs for the actual fetch+verify
+# policy.
+#
+# Exact pin rather than a `>=0.6` floor: a floor is not deterministic
+# enough for a security verifier runtime (any future release could
+# silently change collateral-fetch/transport behavior). 0.6.3 is tag
+# v0.6.3, upstream commit e61f4fba357e96d68fc7d7be71635049841824fb; its
+# Python API (get_collateral/get_collateral_from_pcs/
+# get_collateral_and_verify/verify/verify_with_root_ca and the PCCS/PCS
+# URL constants) was read from source at that commit before pinning.
+dcap-qvl==0.6.3
+
+# nv-attestation-sdk: official NVIDIA GPU attestation SDK referenced by
+# the backend's own docs. IMPORTANT: this package is DEPRECATED upstream
+# (end of support 2026-09-15; NVIDIA recommends migrating to its C++
+# SDK). The backend's documentation still references this Python
+# package, so it is still what this SDK integrates against -- a known
+# migration risk. This SDK never calls its live Environment.REMOTE
+# attestation service (see gpu_verifier.py).
+nv-attestation-sdk

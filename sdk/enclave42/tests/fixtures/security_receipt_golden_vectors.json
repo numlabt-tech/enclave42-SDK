@@ -1,0 +1,1448 @@
+{
+  "generator": "Enclave42 gateway golden-vector generator (security receipt v1)",
+  "note": "TEST KEY ONLY -- test_public_key/test_private_key_seed_hex below are fixed, intentionally non-secret, reproducible test fixtures. NEVER a production SECURITY_RECEIPT_SIGNING_KEY_* value.",
+  "test_public_key_b64url": "WUG83a1K5hnqzM-J_fhVzPz6vK4xKYpkEgLU_ooYtOI",
+  "test_private_key_seed_hex_TEST_ONLY": "049a8ffea7385c1492855159c6159652a57d5ffa63b28999112cf0083d6bd407",
+  "wrong_public_key_b64url": "H7gf3HMk0449D29g2ujDx6HEijMX7JkoHsFyvZNFbZA",
+  "vectors": [
+    {
+      "id": "01_minimal_valid",
+      "description": "Canonical minimal valid V1 receipt payload.",
+      "payload": {
+        "receipt_version": "1.0",
+        "receipt": {
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111",
+          "issued_at": "2026-09-12T00:00:00.000Z",
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "zai-org/GLM-5.1-TEE",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "attestation": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "policy_name": "confidential-backend-canary-v1",
+            "policy_passed": true,
+            "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "dimensions": {
+              "freshness": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "VERIFIED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "workload_binding": {
+                "state": "UNSUPPORTED"
+              },
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "billing": {
+            "settlement_state": "settled",
+            "charged_usd": "0.00012345"
+          }
+        }
+      },
+      "canonical_bytes_utf8": "{\"receipt\":{\"attestation\":{\"challenge_reference\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"dimensions\":{\"debug_disabled\":{\"state\":\"VERIFIED\"},\"freshness\":{\"state\":\"VERIFIED\"},\"gpu_attestation\":{\"state\":\"VERIFIED\"},\"hardware_tee\":{\"state\":\"VERIFIED\"},\"model_revision_binding\":{\"state\":\"UNSUPPORTED\"},\"public_key_binding\":{\"state\":\"VERIFIED\"},\"workload_binding\":{\"state\":\"UNSUPPORTED\"}},\"evidence_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"policy_name\":\"confidential-backend-canary-v1\",\"policy_passed\":true,\"public_key_fingerprint\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"session_ref\":\"cs_22222222-2222-2222-2222-222222222222\",\"verification_profile\":\"tdx-gpu-attestation-v1\",\"verified_at\":\"2026-09-12T00:00:00.500Z\"},\"billing\":{\"charged_usd\":\"0.00012345\",\"settlement_state\":\"settled\"},\"confidentiality\":{\"session_state_at_issuance\":\"CONSUMED\",\"transport_protocol\":\"ml-kem-768-hkdf-sha256-chacha20-poly1305-v1\"},\"execution\":{\"completed_at\":\"2026-09-12T00:00:01.000Z\",\"dispatch_started_at\":\"2026-09-12T00:00:00.000Z\",\"model\":\"zai-org/GLM-5.1-TEE\",\"outcome\":\"COMPLETED\",\"session_ref\":\"cs_22222222-2222-2222-2222-222222222222\"},\"issued_at\":\"2026-09-12T00:00:00.000Z\",\"receipt_id\":\"rcpt_11111111-1111-1111-1111-111111111111\",\"usage\":{\"input_tokens\":10,\"output_tokens\":20,\"total_tokens\":30,\"trust\":\"PROVIDER_REPORTED\"}},\"receipt_version\":\"1.0\"}",
+      "expected_sha256": "sha256:b13776aa1de9e2595a81a142f81ce81847dd3c0009505c9360039981018b9f79",
+      "envelope": {
+        "receipt_version": "1.0",
+        "receipt": {
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111",
+          "issued_at": "2026-09-12T00:00:00.000Z",
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "zai-org/GLM-5.1-TEE",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "attestation": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "policy_name": "confidential-backend-canary-v1",
+            "policy_passed": true,
+            "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "dimensions": {
+              "freshness": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "VERIFIED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "workload_binding": {
+                "state": "UNSUPPORTED"
+              },
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "billing": {
+            "settlement_state": "settled",
+            "charged_usd": "0.00012345"
+          }
+        },
+        "integrity": {
+          "algorithm": "Ed25519",
+          "key_id": "e42-receipt-test-golden-v1",
+          "payload_hash": "sha256:b13776aa1de9e2595a81a142f81ce81847dd3c0009505c9360039981018b9f79",
+          "signature": "20nUhrGKhJk4J8bHcVTAN6SLdn0Ofasd32mLgfBJ15fP09RzCPSPQDhuhRgS0rG0jTDtmF8hPoeaEirbIZmWCg"
+        }
+      },
+      "verify_public_key": "WUG83a1K5hnqzM-J_fhVzPz6vK4xKYpkEgLU_ooYtOI",
+      "expected_verify_result": "PASS"
+    },
+    {
+      "id": "02_reordered_keys_same_content",
+      "description": "Identical content to vector 01, but with different input key insertion order at every level (top-level order flipped, receipt's own key order flipped, attestation's and dimensions' own key order flipped too) -- must canonicalize to IDENTICAL bytes/hash as vector 01.",
+      "payload": {
+        "receipt": {
+          "billing": {
+            "settlement_state": "settled",
+            "charged_usd": "0.00012345"
+          },
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "attestation": {
+            "dimensions": {
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              },
+              "workload_binding": {
+                "state": "UNSUPPORTED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "VERIFIED"
+              },
+              "freshness": {
+                "state": "VERIFIED"
+              }
+            },
+            "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "policy_passed": true,
+            "policy_name": "confidential-backend-canary-v1",
+            "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "zai-org/GLM-5.1-TEE",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "issued_at": "2026-09-12T00:00:00.000Z",
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111"
+        },
+        "receipt_version": "1.0"
+      },
+      "canonical_bytes_utf8": "{\"receipt\":{\"attestation\":{\"challenge_reference\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"dimensions\":{\"debug_disabled\":{\"state\":\"VERIFIED\"},\"freshness\":{\"state\":\"VERIFIED\"},\"gpu_attestation\":{\"state\":\"VERIFIED\"},\"hardware_tee\":{\"state\":\"VERIFIED\"},\"model_revision_binding\":{\"state\":\"UNSUPPORTED\"},\"public_key_binding\":{\"state\":\"VERIFIED\"},\"workload_binding\":{\"state\":\"UNSUPPORTED\"}},\"evidence_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"policy_name\":\"confidential-backend-canary-v1\",\"policy_passed\":true,\"public_key_fingerprint\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"session_ref\":\"cs_22222222-2222-2222-2222-222222222222\",\"verification_profile\":\"tdx-gpu-attestation-v1\",\"verified_at\":\"2026-09-12T00:00:00.500Z\"},\"billing\":{\"charged_usd\":\"0.00012345\",\"settlement_state\":\"settled\"},\"confidentiality\":{\"session_state_at_issuance\":\"CONSUMED\",\"transport_protocol\":\"ml-kem-768-hkdf-sha256-chacha20-poly1305-v1\"},\"execution\":{\"completed_at\":\"2026-09-12T00:00:01.000Z\",\"dispatch_started_at\":\"2026-09-12T00:00:00.000Z\",\"model\":\"zai-org/GLM-5.1-TEE\",\"outcome\":\"COMPLETED\",\"session_ref\":\"cs_22222222-2222-2222-2222-222222222222\"},\"issued_at\":\"2026-09-12T00:00:00.000Z\",\"receipt_id\":\"rcpt_11111111-1111-1111-1111-111111111111\",\"usage\":{\"input_tokens\":10,\"output_tokens\":20,\"total_tokens\":30,\"trust\":\"PROVIDER_REPORTED\"}},\"receipt_version\":\"1.0\"}",
+      "expected_sha256": "sha256:b13776aa1de9e2595a81a142f81ce81847dd3c0009505c9360039981018b9f79",
+      "envelope": null,
+      "verify_public_key": null,
+      "expected_verify_result": "N/A",
+      "must_equal_canonical_bytes_of": "01_minimal_valid"
+    },
+    {
+      "id": "03_unicode_string",
+      "description": "A string value containing accented Latin, CJK, and an astral-plane emoji codepoint, in a generic (non-receipt-schema) object -- proves literal UTF-8 byte emission, never \\u-escaping, for non-ASCII text.",
+      "payload": {
+        "a": "café-中文-🔒",
+        "b": 1
+      },
+      "canonical_bytes_utf8": "{\"a\":\"café-中文-🔒\",\"b\":1}",
+      "expected_sha256": "sha256:c2c35d1211f3d4a891f69f0d5350473fa28d8882d21b85e274fde57525fd895d",
+      "envelope": null,
+      "verify_public_key": null,
+      "expected_verify_result": "N/A"
+    },
+    {
+      "id": "04_integer_token_counts",
+      "description": "Non-negative integers including zero and the maximum allowed boundary value.",
+      "payload": {
+        "zero": 0,
+        "large": 10000000000
+      },
+      "canonical_bytes_utf8": "{\"large\":10000000000,\"zero\":0}",
+      "expected_sha256": "sha256:a0eccdd12ae1e1d44940ad86cba1ed1b87e25f7c7586bb06bbe055fa85334b0a",
+      "envelope": null,
+      "verify_public_key": null,
+      "expected_verify_result": "N/A"
+    },
+    {
+      "id": "05_decimal_charged_usd",
+      "description": "A large, fully-populated 18-digit-before-decimal charged_usd decimal string, always a JSON string, never a number.",
+      "payload": {
+        "receipt_version": "1.0",
+        "receipt": {
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111",
+          "issued_at": "2026-09-12T00:00:00.000Z",
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "zai-org/GLM-5.1-TEE",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "attestation": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "policy_name": "confidential-backend-canary-v1",
+            "policy_passed": true,
+            "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "dimensions": {
+              "freshness": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "VERIFIED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "workload_binding": {
+                "state": "UNSUPPORTED"
+              },
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "billing": {
+            "settlement_state": "settled",
+            "charged_usd": "1234567890123456.78901234"
+          }
+        }
+      },
+      "canonical_bytes_utf8": "{\"receipt\":{\"attestation\":{\"challenge_reference\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"dimensions\":{\"debug_disabled\":{\"state\":\"VERIFIED\"},\"freshness\":{\"state\":\"VERIFIED\"},\"gpu_attestation\":{\"state\":\"VERIFIED\"},\"hardware_tee\":{\"state\":\"VERIFIED\"},\"model_revision_binding\":{\"state\":\"UNSUPPORTED\"},\"public_key_binding\":{\"state\":\"VERIFIED\"},\"workload_binding\":{\"state\":\"UNSUPPORTED\"}},\"evidence_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"policy_name\":\"confidential-backend-canary-v1\",\"policy_passed\":true,\"public_key_fingerprint\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"session_ref\":\"cs_22222222-2222-2222-2222-222222222222\",\"verification_profile\":\"tdx-gpu-attestation-v1\",\"verified_at\":\"2026-09-12T00:00:00.500Z\"},\"billing\":{\"charged_usd\":\"1234567890123456.78901234\",\"settlement_state\":\"settled\"},\"confidentiality\":{\"session_state_at_issuance\":\"CONSUMED\",\"transport_protocol\":\"ml-kem-768-hkdf-sha256-chacha20-poly1305-v1\"},\"execution\":{\"completed_at\":\"2026-09-12T00:00:01.000Z\",\"dispatch_started_at\":\"2026-09-12T00:00:00.000Z\",\"model\":\"zai-org/GLM-5.1-TEE\",\"outcome\":\"COMPLETED\",\"session_ref\":\"cs_22222222-2222-2222-2222-222222222222\"},\"issued_at\":\"2026-09-12T00:00:00.000Z\",\"receipt_id\":\"rcpt_11111111-1111-1111-1111-111111111111\",\"usage\":{\"input_tokens\":10,\"output_tokens\":20,\"total_tokens\":30,\"trust\":\"PROVIDER_REPORTED\"}},\"receipt_version\":\"1.0\"}",
+      "expected_sha256": "sha256:56bbf5deee8987acd9324ef30ba3147b6c73babd7d3ead6e7180ce28111df409",
+      "envelope": {
+        "receipt_version": "1.0",
+        "receipt": {
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111",
+          "issued_at": "2026-09-12T00:00:00.000Z",
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "zai-org/GLM-5.1-TEE",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "attestation": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "policy_name": "confidential-backend-canary-v1",
+            "policy_passed": true,
+            "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "dimensions": {
+              "freshness": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "VERIFIED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "workload_binding": {
+                "state": "UNSUPPORTED"
+              },
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "billing": {
+            "settlement_state": "settled",
+            "charged_usd": "1234567890123456.78901234"
+          }
+        },
+        "integrity": {
+          "algorithm": "Ed25519",
+          "key_id": "e42-receipt-test-golden-v1",
+          "payload_hash": "sha256:56bbf5deee8987acd9324ef30ba3147b6c73babd7d3ead6e7180ce28111df409",
+          "signature": "_zxobEp2PsnrsRbM_gTFFl-Z3O31KJ42dRBN1Qaa387MUvPTxrq-0sT-LPwb3ISKJ3845PjdwlBdwud5A8l6Dw"
+        }
+      },
+      "verify_public_key": "WUG83a1K5hnqzM-J_fhVzPz6vK4xKYpkEgLU_ooYtOI",
+      "expected_verify_result": "PASS"
+    },
+    {
+      "id": "06_absent_optional_charged_usd",
+      "description": "billing.charged_usd entirely OMITTED (not null) -- the optional-field convention this schema uses throughout.",
+      "payload": {
+        "receipt_version": "1.0",
+        "receipt": {
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111",
+          "issued_at": "2026-09-12T00:00:00.000Z",
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "zai-org/GLM-5.1-TEE",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "attestation": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "policy_name": "confidential-backend-canary-v1",
+            "policy_passed": true,
+            "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "dimensions": {
+              "freshness": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "VERIFIED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "workload_binding": {
+                "state": "UNSUPPORTED"
+              },
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "billing": {
+            "settlement_state": "settled"
+          }
+        }
+      },
+      "canonical_bytes_utf8": "{\"receipt\":{\"attestation\":{\"challenge_reference\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"dimensions\":{\"debug_disabled\":{\"state\":\"VERIFIED\"},\"freshness\":{\"state\":\"VERIFIED\"},\"gpu_attestation\":{\"state\":\"VERIFIED\"},\"hardware_tee\":{\"state\":\"VERIFIED\"},\"model_revision_binding\":{\"state\":\"UNSUPPORTED\"},\"public_key_binding\":{\"state\":\"VERIFIED\"},\"workload_binding\":{\"state\":\"UNSUPPORTED\"}},\"evidence_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"policy_name\":\"confidential-backend-canary-v1\",\"policy_passed\":true,\"public_key_fingerprint\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"session_ref\":\"cs_22222222-2222-2222-2222-222222222222\",\"verification_profile\":\"tdx-gpu-attestation-v1\",\"verified_at\":\"2026-09-12T00:00:00.500Z\"},\"billing\":{\"settlement_state\":\"settled\"},\"confidentiality\":{\"session_state_at_issuance\":\"CONSUMED\",\"transport_protocol\":\"ml-kem-768-hkdf-sha256-chacha20-poly1305-v1\"},\"execution\":{\"completed_at\":\"2026-09-12T00:00:01.000Z\",\"dispatch_started_at\":\"2026-09-12T00:00:00.000Z\",\"model\":\"zai-org/GLM-5.1-TEE\",\"outcome\":\"COMPLETED\",\"session_ref\":\"cs_22222222-2222-2222-2222-222222222222\"},\"issued_at\":\"2026-09-12T00:00:00.000Z\",\"receipt_id\":\"rcpt_11111111-1111-1111-1111-111111111111\",\"usage\":{\"input_tokens\":10,\"output_tokens\":20,\"total_tokens\":30,\"trust\":\"PROVIDER_REPORTED\"}},\"receipt_version\":\"1.0\"}",
+      "expected_sha256": "sha256:67e9a2ae457110cb14e47f46977977bb9ed2d5d83f87e16ccaf8a88bf86504f5",
+      "envelope": {
+        "receipt_version": "1.0",
+        "receipt": {
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111",
+          "issued_at": "2026-09-12T00:00:00.000Z",
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "zai-org/GLM-5.1-TEE",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "attestation": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "policy_name": "confidential-backend-canary-v1",
+            "policy_passed": true,
+            "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "dimensions": {
+              "freshness": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "VERIFIED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "workload_binding": {
+                "state": "UNSUPPORTED"
+              },
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "billing": {
+            "settlement_state": "settled"
+          }
+        },
+        "integrity": {
+          "algorithm": "Ed25519",
+          "key_id": "e42-receipt-test-golden-v1",
+          "payload_hash": "sha256:67e9a2ae457110cb14e47f46977977bb9ed2d5d83f87e16ccaf8a88bf86504f5",
+          "signature": "nfGKn2lD9NZOraT5xzHlpqXJfTzEaeZEN_NVyELpVRS2skhPIjnMgHMd-TxudAQI1NYfQMLW_8F5loMKvTyUCw"
+        }
+      },
+      "verify_public_key": "WUG83a1K5hnqzM-J_fhVzPz6vK4xKYpkEgLU_ooYtOI",
+      "expected_verify_result": "PASS"
+    },
+    {
+      "id": "07_tampered_usage",
+      "description": "A validly-signed envelope (vector 01) with usage.input_tokens/total_tokens mutated afterward -- schema-valid on its own, must fail signature verification.",
+      "payload": null,
+      "canonical_bytes_utf8": null,
+      "expected_sha256": null,
+      "envelope": {
+        "receipt_version": "1.0",
+        "receipt": {
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111",
+          "issued_at": "2026-09-12T00:00:00.000Z",
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "zai-org/GLM-5.1-TEE",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "attestation": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "policy_name": "confidential-backend-canary-v1",
+            "policy_passed": true,
+            "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "dimensions": {
+              "freshness": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "VERIFIED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "workload_binding": {
+                "state": "UNSUPPORTED"
+              },
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 9999,
+            "output_tokens": 20,
+            "total_tokens": 10019,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "billing": {
+            "settlement_state": "settled",
+            "charged_usd": "0.00012345"
+          }
+        },
+        "integrity": {
+          "algorithm": "Ed25519",
+          "key_id": "e42-receipt-test-golden-v1",
+          "payload_hash": "sha256:b13776aa1de9e2595a81a142f81ce81847dd3c0009505c9360039981018b9f79",
+          "signature": "20nUhrGKhJk4J8bHcVTAN6SLdn0Ofasd32mLgfBJ15fP09RzCPSPQDhuhRgS0rG0jTDtmF8hPoeaEirbIZmWCg"
+        }
+      },
+      "verify_public_key": "WUG83a1K5hnqzM-J_fhVzPz6vK4xKYpkEgLU_ooYtOI",
+      "expected_verify_result": "FAIL"
+    },
+    {
+      "id": "08_tampered_model",
+      "description": "A validly-signed envelope (vector 01) with execution.model mutated afterward -- must fail signature verification.",
+      "payload": null,
+      "canonical_bytes_utf8": null,
+      "expected_sha256": null,
+      "envelope": {
+        "receipt_version": "1.0",
+        "receipt": {
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111",
+          "issued_at": "2026-09-12T00:00:00.000Z",
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "some-other-model",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "attestation": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "policy_name": "confidential-backend-canary-v1",
+            "policy_passed": true,
+            "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "dimensions": {
+              "freshness": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "VERIFIED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "workload_binding": {
+                "state": "UNSUPPORTED"
+              },
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "billing": {
+            "settlement_state": "settled",
+            "charged_usd": "0.00012345"
+          }
+        },
+        "integrity": {
+          "algorithm": "Ed25519",
+          "key_id": "e42-receipt-test-golden-v1",
+          "payload_hash": "sha256:b13776aa1de9e2595a81a142f81ce81847dd3c0009505c9360039981018b9f79",
+          "signature": "20nUhrGKhJk4J8bHcVTAN6SLdn0Ofasd32mLgfBJ15fP09RzCPSPQDhuhRgS0rG0jTDtmF8hPoeaEirbIZmWCg"
+        }
+      },
+      "verify_public_key": "WUG83a1K5hnqzM-J_fhVzPz6vK4xKYpkEgLU_ooYtOI",
+      "expected_verify_result": "FAIL"
+    },
+    {
+      "id": "09_tampered_issued_at",
+      "description": "A validly-signed envelope (vector 01) with receipt.issued_at mutated afterward -- must fail signature verification.",
+      "payload": null,
+      "canonical_bytes_utf8": null,
+      "expected_sha256": null,
+      "envelope": {
+        "receipt_version": "1.0",
+        "receipt": {
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111",
+          "issued_at": "2027-01-01T00:00:00.000Z",
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "zai-org/GLM-5.1-TEE",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "attestation": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "policy_name": "confidential-backend-canary-v1",
+            "policy_passed": true,
+            "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "dimensions": {
+              "freshness": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "VERIFIED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "workload_binding": {
+                "state": "UNSUPPORTED"
+              },
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "billing": {
+            "settlement_state": "settled",
+            "charged_usd": "0.00012345"
+          }
+        },
+        "integrity": {
+          "algorithm": "Ed25519",
+          "key_id": "e42-receipt-test-golden-v1",
+          "payload_hash": "sha256:b13776aa1de9e2595a81a142f81ce81847dd3c0009505c9360039981018b9f79",
+          "signature": "20nUhrGKhJk4J8bHcVTAN6SLdn0Ofasd32mLgfBJ15fP09RzCPSPQDhuhRgS0rG0jTDtmF8hPoeaEirbIZmWCg"
+        }
+      },
+      "verify_public_key": "WUG83a1K5hnqzM-J_fhVzPz6vK4xKYpkEgLU_ooYtOI",
+      "expected_verify_result": "FAIL"
+    },
+    {
+      "id": "10_wrong_key",
+      "description": "The correct, untampered envelope from vector 01, verified against an UNRELATED public key -- must fail.",
+      "payload": null,
+      "canonical_bytes_utf8": null,
+      "expected_sha256": null,
+      "envelope": {
+        "receipt_version": "1.0",
+        "receipt": {
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111",
+          "issued_at": "2026-09-12T00:00:00.000Z",
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "zai-org/GLM-5.1-TEE",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "attestation": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "policy_name": "confidential-backend-canary-v1",
+            "policy_passed": true,
+            "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "dimensions": {
+              "freshness": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "VERIFIED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "workload_binding": {
+                "state": "UNSUPPORTED"
+              },
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "billing": {
+            "settlement_state": "settled",
+            "charged_usd": "0.00012345"
+          }
+        },
+        "integrity": {
+          "algorithm": "Ed25519",
+          "key_id": "e42-receipt-test-golden-v1",
+          "payload_hash": "sha256:b13776aa1de9e2595a81a142f81ce81847dd3c0009505c9360039981018b9f79",
+          "signature": "20nUhrGKhJk4J8bHcVTAN6SLdn0Ofasd32mLgfBJ15fP09RzCPSPQDhuhRgS0rG0jTDtmF8hPoeaEirbIZmWCg"
+        }
+      },
+      "verify_public_key": "H7gf3HMk0449D29g2ujDx6HEijMX7JkoHsFyvZNFbZA",
+      "expected_verify_result": "FAIL"
+    },
+    {
+      "id": "11_malformed_signature",
+      "description": "The correct envelope from vector 01 with integrity.signature replaced by a syntactically-valid-shaped but bogus 86-character base64url string.",
+      "payload": null,
+      "canonical_bytes_utf8": null,
+      "expected_sha256": null,
+      "envelope": {
+        "receipt_version": "1.0",
+        "receipt": {
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111",
+          "issued_at": "2026-09-12T00:00:00.000Z",
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "zai-org/GLM-5.1-TEE",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "attestation": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "policy_name": "confidential-backend-canary-v1",
+            "policy_passed": true,
+            "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "dimensions": {
+              "freshness": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "VERIFIED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "workload_binding": {
+                "state": "UNSUPPORTED"
+              },
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "billing": {
+            "settlement_state": "settled",
+            "charged_usd": "0.00012345"
+          }
+        },
+        "integrity": {
+          "algorithm": "Ed25519",
+          "key_id": "e42-receipt-test-golden-v1",
+          "payload_hash": "sha256:b13776aa1de9e2595a81a142f81ce81847dd3c0009505c9360039981018b9f79",
+          "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      },
+      "verify_public_key": "WUG83a1K5hnqzM-J_fhVzPz6vK4xKYpkEgLU_ooYtOI",
+      "expected_verify_result": "FAIL"
+    },
+    {
+      "id": "12_unsupported_version",
+      "description": "The correct envelope from vector 01 with receipt_version changed to an unsupported value -- must fail schema validation before any cryptographic check is even attempted.",
+      "payload": null,
+      "canonical_bytes_utf8": null,
+      "expected_sha256": null,
+      "envelope": {
+        "receipt_version": "2.0",
+        "receipt": {
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111",
+          "issued_at": "2026-09-12T00:00:00.000Z",
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "zai-org/GLM-5.1-TEE",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "attestation": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "policy_name": "confidential-backend-canary-v1",
+            "policy_passed": true,
+            "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "dimensions": {
+              "freshness": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "VERIFIED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "workload_binding": {
+                "state": "UNSUPPORTED"
+              },
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "billing": {
+            "settlement_state": "settled",
+            "charged_usd": "0.00012345"
+          }
+        },
+        "integrity": {
+          "algorithm": "Ed25519",
+          "key_id": "e42-receipt-test-golden-v1",
+          "payload_hash": "sha256:b13776aa1de9e2595a81a142f81ce81847dd3c0009505c9360039981018b9f79",
+          "signature": "20nUhrGKhJk4J8bHcVTAN6SLdn0Ofasd32mLgfBJ15fP09RzCPSPQDhuhRgS0rG0jTDtmF8hPoeaEirbIZmWCg"
+        }
+      },
+      "verify_public_key": "WUG83a1K5hnqzM-J_fhVzPz6vK4xKYpkEgLU_ooYtOI",
+      "expected_verify_result": "FAIL"
+    },
+    {
+      "id": "13_tampered_evidence_digest",
+      "description": "A validly-signed envelope (vector 01) with attestation.evidence_digest replaced by a different, still well-formed sha256:<64 hex> value after signing -- schema-valid on its own, must fail signature verification. Proves evidence_digest is inside the signed content, not decorative.",
+      "payload": null,
+      "canonical_bytes_utf8": null,
+      "expected_sha256": null,
+      "envelope": {
+        "receipt_version": "1.0",
+        "receipt": {
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111",
+          "issued_at": "2026-09-12T00:00:00.000Z",
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "zai-org/GLM-5.1-TEE",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "attestation": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "policy_name": "confidential-backend-canary-v1",
+            "policy_passed": true,
+            "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "evidence_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "dimensions": {
+              "freshness": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "VERIFIED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "workload_binding": {
+                "state": "UNSUPPORTED"
+              },
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "billing": {
+            "settlement_state": "settled",
+            "charged_usd": "0.00012345"
+          }
+        },
+        "integrity": {
+          "algorithm": "Ed25519",
+          "key_id": "e42-receipt-test-golden-v1",
+          "payload_hash": "sha256:b13776aa1de9e2595a81a142f81ce81847dd3c0009505c9360039981018b9f79",
+          "signature": "20nUhrGKhJk4J8bHcVTAN6SLdn0Ofasd32mLgfBJ15fP09RzCPSPQDhuhRgS0rG0jTDtmF8hPoeaEirbIZmWCg"
+        }
+      },
+      "verify_public_key": "WUG83a1K5hnqzM-J_fhVzPz6vK4xKYpkEgLU_ooYtOI",
+      "expected_verify_result": "FAIL"
+    },
+    {
+      "id": "14_tampered_challenge_reference",
+      "description": "A validly-signed envelope (vector 01) with attestation.challenge_reference replaced by a different, still well-formed hex value after signing -- must fail signature verification. Proves a minting path cannot substitute a newly-generated challenge after the fact without invalidating the receipt.",
+      "payload": null,
+      "canonical_bytes_utf8": null,
+      "expected_sha256": null,
+      "envelope": {
+        "receipt_version": "1.0",
+        "receipt": {
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111",
+          "issued_at": "2026-09-12T00:00:00.000Z",
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "zai-org/GLM-5.1-TEE",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "attestation": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "challenge_reference": "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0",
+            "policy_name": "confidential-backend-canary-v1",
+            "policy_passed": true,
+            "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "dimensions": {
+              "freshness": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "VERIFIED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "workload_binding": {
+                "state": "UNSUPPORTED"
+              },
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "billing": {
+            "settlement_state": "settled",
+            "charged_usd": "0.00012345"
+          }
+        },
+        "integrity": {
+          "algorithm": "Ed25519",
+          "key_id": "e42-receipt-test-golden-v1",
+          "payload_hash": "sha256:b13776aa1de9e2595a81a142f81ce81847dd3c0009505c9360039981018b9f79",
+          "signature": "20nUhrGKhJk4J8bHcVTAN6SLdn0Ofasd32mLgfBJ15fP09RzCPSPQDhuhRgS0rG0jTDtmF8hPoeaEirbIZmWCg"
+        }
+      },
+      "verify_public_key": "WUG83a1K5hnqzM-J_fhVzPz6vK4xKYpkEgLU_ooYtOI",
+      "expected_verify_result": "FAIL"
+    },
+    {
+      "id": "15_tampered_hardware_tee_dimension",
+      "description": "A validly-signed envelope (vector 01) with attestation.dimensions.hardware_tee.state downgraded from VERIFIED to FAILED after signing -- must fail verification (via schema rejection and/or signature mismatch, both fail-closed).",
+      "payload": null,
+      "canonical_bytes_utf8": null,
+      "expected_sha256": null,
+      "envelope": {
+        "receipt_version": "1.0",
+        "receipt": {
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111",
+          "issued_at": "2026-09-12T00:00:00.000Z",
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "zai-org/GLM-5.1-TEE",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "attestation": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "policy_name": "confidential-backend-canary-v1",
+            "policy_passed": true,
+            "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "dimensions": {
+              "freshness": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "FAILED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "workload_binding": {
+                "state": "UNSUPPORTED"
+              },
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "billing": {
+            "settlement_state": "settled",
+            "charged_usd": "0.00012345"
+          }
+        },
+        "integrity": {
+          "algorithm": "Ed25519",
+          "key_id": "e42-receipt-test-golden-v1",
+          "payload_hash": "sha256:b13776aa1de9e2595a81a142f81ce81847dd3c0009505c9360039981018b9f79",
+          "signature": "20nUhrGKhJk4J8bHcVTAN6SLdn0Ofasd32mLgfBJ15fP09RzCPSPQDhuhRgS0rG0jTDtmF8hPoeaEirbIZmWCg"
+        }
+      },
+      "verify_public_key": "WUG83a1K5hnqzM-J_fhVzPz6vK4xKYpkEgLU_ooYtOI",
+      "expected_verify_result": "FAIL"
+    },
+    {
+      "id": "16_tampered_public_key_fingerprint",
+      "description": "A validly-signed envelope (vector 01) with attestation.public_key_fingerprint replaced by a different, still well-formed sha256:<64 hex> value after signing -- must fail signature verification.",
+      "payload": null,
+      "canonical_bytes_utf8": null,
+      "expected_sha256": null,
+      "envelope": {
+        "receipt_version": "1.0",
+        "receipt": {
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111",
+          "issued_at": "2026-09-12T00:00:00.000Z",
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "zai-org/GLM-5.1-TEE",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "attestation": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "policy_name": "confidential-backend-canary-v1",
+            "policy_passed": true,
+            "public_key_fingerprint": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "dimensions": {
+              "freshness": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "VERIFIED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "workload_binding": {
+                "state": "UNSUPPORTED"
+              },
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "billing": {
+            "settlement_state": "settled",
+            "charged_usd": "0.00012345"
+          }
+        },
+        "integrity": {
+          "algorithm": "Ed25519",
+          "key_id": "e42-receipt-test-golden-v1",
+          "payload_hash": "sha256:b13776aa1de9e2595a81a142f81ce81847dd3c0009505c9360039981018b9f79",
+          "signature": "20nUhrGKhJk4J8bHcVTAN6SLdn0Ofasd32mLgfBJ15fP09RzCPSPQDhuhRgS0rG0jTDtmF8hPoeaEirbIZmWCg"
+        }
+      },
+      "verify_public_key": "WUG83a1K5hnqzM-J_fhVzPz6vK4xKYpkEgLU_ooYtOI",
+      "expected_verify_result": "FAIL"
+    },
+    {
+      "id": "17_informational_dimension_genuinely_verified",
+      "description": "workload_binding reported as VERIFIED (a stronger, hypothetical future provider capability) -- the generic V1 schema accepts this; only backend_01's OWN fixtures/tests assert it stays UNSUPPORTED today.",
+      "payload": {
+        "receipt_version": "1.0",
+        "receipt": {
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111",
+          "issued_at": "2026-09-12T00:00:00.000Z",
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "zai-org/GLM-5.1-TEE",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "attestation": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "policy_name": "confidential-backend-canary-v1",
+            "policy_passed": true,
+            "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "dimensions": {
+              "freshness": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "VERIFIED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "workload_binding": {
+                "state": "VERIFIED"
+              },
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "billing": {
+            "settlement_state": "settled",
+            "charged_usd": "0.00012345"
+          }
+        }
+      },
+      "canonical_bytes_utf8": "{\"receipt\":{\"attestation\":{\"challenge_reference\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"dimensions\":{\"debug_disabled\":{\"state\":\"VERIFIED\"},\"freshness\":{\"state\":\"VERIFIED\"},\"gpu_attestation\":{\"state\":\"VERIFIED\"},\"hardware_tee\":{\"state\":\"VERIFIED\"},\"model_revision_binding\":{\"state\":\"UNSUPPORTED\"},\"public_key_binding\":{\"state\":\"VERIFIED\"},\"workload_binding\":{\"state\":\"VERIFIED\"}},\"evidence_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"policy_name\":\"confidential-backend-canary-v1\",\"policy_passed\":true,\"public_key_fingerprint\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"session_ref\":\"cs_22222222-2222-2222-2222-222222222222\",\"verification_profile\":\"tdx-gpu-attestation-v1\",\"verified_at\":\"2026-09-12T00:00:00.500Z\"},\"billing\":{\"charged_usd\":\"0.00012345\",\"settlement_state\":\"settled\"},\"confidentiality\":{\"session_state_at_issuance\":\"CONSUMED\",\"transport_protocol\":\"ml-kem-768-hkdf-sha256-chacha20-poly1305-v1\"},\"execution\":{\"completed_at\":\"2026-09-12T00:00:01.000Z\",\"dispatch_started_at\":\"2026-09-12T00:00:00.000Z\",\"model\":\"zai-org/GLM-5.1-TEE\",\"outcome\":\"COMPLETED\",\"session_ref\":\"cs_22222222-2222-2222-2222-222222222222\"},\"issued_at\":\"2026-09-12T00:00:00.000Z\",\"receipt_id\":\"rcpt_11111111-1111-1111-1111-111111111111\",\"usage\":{\"input_tokens\":10,\"output_tokens\":20,\"total_tokens\":30,\"trust\":\"PROVIDER_REPORTED\"}},\"receipt_version\":\"1.0\"}",
+      "expected_sha256": "sha256:2d85a68e5e62b8f83eae6c9ba75b9a732712d72308fc0c255d4acaf8fa35d59e",
+      "envelope": {
+        "receipt_version": "1.0",
+        "receipt": {
+          "receipt_id": "rcpt_11111111-1111-1111-1111-111111111111",
+          "issued_at": "2026-09-12T00:00:00.000Z",
+          "execution": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "model": "zai-org/GLM-5.1-TEE",
+            "dispatch_started_at": "2026-09-12T00:00:00.000Z",
+            "completed_at": "2026-09-12T00:00:01.000Z",
+            "outcome": "COMPLETED"
+          },
+          "confidentiality": {
+            "transport_protocol": "ml-kem-768-hkdf-sha256-chacha20-poly1305-v1",
+            "session_state_at_issuance": "CONSUMED"
+          },
+          "attestation": {
+            "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+            "verification_profile": "tdx-gpu-attestation-v1",
+            "verified_at": "2026-09-12T00:00:00.500Z",
+            "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "policy_name": "confidential-backend-canary-v1",
+            "policy_passed": true,
+            "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "dimensions": {
+              "freshness": {
+                "state": "VERIFIED"
+              },
+              "hardware_tee": {
+                "state": "VERIFIED"
+              },
+              "debug_disabled": {
+                "state": "VERIFIED"
+              },
+              "public_key_binding": {
+                "state": "VERIFIED"
+              },
+              "gpu_attestation": {
+                "state": "VERIFIED"
+              },
+              "workload_binding": {
+                "state": "VERIFIED"
+              },
+              "model_revision_binding": {
+                "state": "UNSUPPORTED"
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30,
+            "trust": "PROVIDER_REPORTED"
+          },
+          "billing": {
+            "settlement_state": "settled",
+            "charged_usd": "0.00012345"
+          }
+        },
+        "integrity": {
+          "algorithm": "Ed25519",
+          "key_id": "e42-receipt-test-golden-v1",
+          "payload_hash": "sha256:2d85a68e5e62b8f83eae6c9ba75b9a732712d72308fc0c255d4acaf8fa35d59e",
+          "signature": "mr-i365q7VIdUZ8QwNzajZRQaikM_nVbqNGikEUqsciukxBuWN5vXIO40o0nElLr9CetTc5oXWG4c73vEEdYAA"
+        }
+      },
+      "verify_public_key": "WUG83a1K5hnqzM-J_fhVzPz6vK4xKYpkEgLU_ooYtOI",
+      "expected_verify_result": "PASS"
+    }
+  ],
+  "evidence_manifest_vectors": {
+    "manifest_01_minimal": {
+      "description": "Canonical minimal valid Evidence Manifest V1 object.",
+      "manifest": {
+        "artifact_version": "1.0",
+        "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+        "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "verification_profile": "tdx-gpu-attestation-v1",
+        "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "raw_evidence_envelope_hash": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "canonical_bytes_utf8": "{\"artifact_version\":\"1.0\",\"challenge_reference\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"public_key_fingerprint\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"raw_evidence_envelope_hash\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"session_ref\":\"cs_22222222-2222-2222-2222-222222222222\",\"verification_profile\":\"tdx-gpu-attestation-v1\"}",
+      "expected_digest": "sha256:c8417123fe9a51a512e4adeeff3133d156a9b70279a60d240752d62ac00d9e1f"
+    },
+    "manifest_02_reordered_keys_same_content": {
+      "description": "Identical content to manifest_01, different input key insertion order -- must canonicalize to the IDENTICAL bytes/digest.",
+      "manifest": {
+        "raw_evidence_envelope_hash": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "public_key_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "verification_profile": "tdx-gpu-attestation-v1",
+        "challenge_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "session_ref": "cs_22222222-2222-2222-2222-222222222222",
+        "artifact_version": "1.0"
+      },
+      "canonical_bytes_utf8": "{\"artifact_version\":\"1.0\",\"challenge_reference\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"public_key_fingerprint\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"raw_evidence_envelope_hash\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"session_ref\":\"cs_22222222-2222-2222-2222-222222222222\",\"verification_profile\":\"tdx-gpu-attestation-v1\"}",
+      "expected_digest": "sha256:c8417123fe9a51a512e4adeeff3133d156a9b70279a60d240752d62ac00d9e1f",
+      "must_equal_canonical_bytes_of": "manifest_01_minimal"
+    },
+    "raw_envelope_01_compact": {
+      "description": "Raw evidence envelope bytes, compact JSON text (as UTF-8).",
+      "raw_bytes_utf8": "{\"a\":1,\"b\":2}",
+      "expected_raw_evidence_envelope_hash": "sha256:43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777"
+    },
+    "raw_envelope_02_whitespace_variant": {
+      "description": "The SAME logical JSON object as raw_envelope_01, with added whitespace -- MUST produce a DIFFERENT raw_evidence_envelope_hash (exact-bytes contract, never JSON-semantic equivalence).",
+      "raw_bytes_utf8": "{ \"a\": 1, \"b\": 2 }",
+      "expected_raw_evidence_envelope_hash": "sha256:dff00ea25fe8c50e7aa5c8990614ad8f4ede53b61b821eb029993ada4a58aca3",
+      "must_not_equal_hash_of": "raw_envelope_01_compact"
+    }
+  }
+}

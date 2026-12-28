@@ -1,0 +1,87 @@
+diff --git a/nv-attestation-cli/src/attest.cpp b/nv-attestation-cli/src/attest.cpp
+index 281e218..caabe9d 100644
+--- a/nv-attestation-cli/src/attest.cpp
++++ b/nv-attestation-cli/src/attest.cpp
+@@ -206,6 +206,19 @@ namespace nvattest {
+             }
+         }
+ 
++        // ENCLAVE42_G2_FAST_LOCAL_NVAT_012_TRIAL: bound network attempts; rejects rather than trusting stale evidence.
++        // Actual GPU nonce, RIM signatures and OCSP status are still verified natively.
++        nv_unique_ptr<nvat_http_options_t> e42_http_options;
++        nvat_http_options_t e42_http_raw = nullptr;
++        err = nvat_http_options_create_default(&e42_http_raw);
++        if (err != NVAT_RC_OK) return AttestOutput(err);
++        e42_http_options.reset(&e42_http_raw);
++        nvat_http_options_set_max_retry_count(*(e42_http_options.get()), 1);
++        nvat_http_options_set_connection_timeout_ms(*(e42_http_options.get()), 2500);
++        nvat_http_options_set_request_timeout_ms(*(e42_http_options.get()), 4000);
++        nvat_http_options_set_base_backoff_ms(*(e42_http_options.get()), 75);
++        nvat_http_options_set_max_backoff_ms(*(e42_http_options.get()), 250);
++
+         // Configure RIM store 
+         if (evidence_verification_options.verifier == "local") {
+             nv_unique_ptr<nvat_rim_store_t> rim_store;
+@@ -213,7 +226,7 @@ namespace nvattest {
+             if (evidence_verification_options.rim_store == "remote") {
+                 auto rim_url = evidence_verification_options.rim_url.c_str();
+                 auto service_key = evidence_verification_options.service_key.empty() ? nullptr : evidence_verification_options.service_key.c_str();
+-                err = nvat_rim_store_create_remote(&rim_store_raw, rim_url, service_key, nullptr);
++                err = nvat_rim_store_create_remote(&rim_store_raw, rim_url, service_key, *(e42_http_options.get()));
+                 if (err != NVAT_RC_OK) {
+                     return AttestOutput(err);
+                 }
+@@ -228,6 +241,14 @@ namespace nvattest {
+                 return AttestOutput(NVAT_RC_BAD_ARGUMENT);
+             }
+             rim_store.reset(&rim_store_raw);
++            if (evidence_verification_options.rim_store == "remote") {
++                nvat_rim_store_t cached = nullptr;
++                err = nvat_rim_store_create_cached(&cached, *(rim_store.get()), 4194304, 120);
++                if (err != NVAT_RC_OK) return AttestOutput(err);
++                // Cached store holds a refcounted handle to its underlying remote store.
++                nvat_rim_store_free(&rim_store_raw);
++                rim_store_raw = cached;
++            }
+             err = nvat_attestation_ctx_set_default_rim_store(*(ctx.get()), *(rim_store.get()));
+             if (err != NVAT_RC_OK) {
+                 return AttestOutput(err);
+@@ -239,11 +260,19 @@ namespace nvattest {
+             nv_unique_ptr<nvat_ocsp_client_t> ocsp_client;
+             nvat_ocsp_client_t ocsp_client_raw = nullptr;
+             const char* service_key_cstr = evidence_verification_options.service_key.empty() ? nullptr : evidence_verification_options.service_key.c_str();
+-            err = nvat_ocsp_client_create_default(&ocsp_client_raw, ocsp_base.c_str(), service_key_cstr, nullptr);
++            err = nvat_ocsp_client_create_default(&ocsp_client_raw, ocsp_base.c_str(), service_key_cstr, *(e42_http_options.get()));
+             if (err != NVAT_RC_OK) {
+                 return AttestOutput(err);
+             }
+             ocsp_client.reset(&ocsp_client_raw);
++            if (evidence_verification_options.verifier == "local") {
++                nvat_ocsp_client_t cached = nullptr;
++                err = nvat_ocsp_client_create_cached(&cached, *(ocsp_client.get()), 1048576, 120);
++                if (err != NVAT_RC_OK) return AttestOutput(err);
++                // NVIDIA caps OCSP cache lifetime at the response's nextUpdate.
++                nvat_ocsp_client_free(&ocsp_client_raw);
++                ocsp_client_raw = cached;
++            }
+             err = nvat_attestation_ctx_set_default_ocsp_client(*(ctx.get()), *(ocsp_client.get()));
+             if (err != NVAT_RC_OK) {
+                 return AttestOutput(err);
+diff --git a/nv-attestation-cli/src/nvattest_types.h b/nv-attestation-cli/src/nvattest_types.h
+index 005e354..e867bbc 100644
+--- a/nv-attestation-cli/src/nvattest_types.h
++++ b/nv-attestation-cli/src/nvattest_types.h
+@@ -56,6 +56,13 @@ namespace nvattest {
+         }
+     };
+ 
++    // ENCLAVE42_G2_FAST_LOCAL_NVAT_012_TRIAL: owned HTTP options used only by experimental local verifier.
++    template<> struct DeleterOf<nvat_http_options_t> {
++        void operator()(nvat_http_options_t* ptr) const {
++            if (ptr) nvat_http_options_free(ptr);
++        }
++    };
++
+     template<> struct DeleterOf<nvat_rim_store_t> {
+         void operator()(nvat_rim_store_t* ptr) const {
+             if (ptr) {

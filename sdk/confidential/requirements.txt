@@ -1,0 +1,2 @@
+# Core (the client-side counterpart of the gateway's confidential core):
+# stdlib only. No dependency is required to use core/ in isolation.
