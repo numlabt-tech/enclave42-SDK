@@ -173,6 +173,26 @@ jobs:
           fi
           echo "BINARY_PROVIDER_IDENTITY_MATCHES=${MATCHES:-0}"
           if [ "${MATCHES:-0}" -ne 0 ]; then
+            # Report which secret LINE matched and where in the binary, with the
+            # matched text itself replaced by <LINE n>: never the token value.
+            python - "$ENCLAVE42_FORBIDDEN_IDENTITIES_FILE" "$BIN" <<'PY'
+          import re, sys
+          tokens = [t.strip() for t in open(sys.argv[1], encoding="utf-8").read().splitlines()]
+          data = open(sys.argv[2], "rb").read()
+          for n, tok in enumerate(tokens, 1):
+              if not tok:
+                  continue
+              pat = re.compile(re.escape(tok.encode()), re.I)
+              hits = list(pat.finditer(data))
+              if not hits:
+                  continue
+              print(f"MATCHED_SECRET_LINE={n} COUNT={len(hits)}")
+              for m in hits[:3]:
+                  ctx = data[max(0, m.start() - 80):m.end() + 80]
+                  ctx = pat.sub(f"<LINE {n}>".encode(), ctx)
+                  print("  CONTEXT: " + "".join(chr(c) if 32 <= c < 127 else "." for c in ctx))
+          PY
+            rm -f "$ENCLAVE42_FORBIDDEN_IDENTITIES_FILE"
             echo "::error::forbidden provider identity found inside the compiled dcap_runtime binary"
             exit 1
           fi
@@ -184,14 +204,28 @@ jobs:
             exit 1
           fi
 
+      - name: Cache cargo-deny and cargo-about (pinned versions)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/cargo-deny
+            ~/.cargo/bin/cargo-deny.exe
+            ~/.cargo/bin/cargo-about
+            ~/.cargo/bin/cargo-about.exe
+          key: cargo-tools-${{ runner.os }}-${{ runner.arch }}-deny-${{ env.CARGO_DENY_VERSION }}-about-${{ env.CARGO_ABOUT_VERSION }}-rust-${{ env.CI_RUST_VERSION }}
+
       - name: Cargo License Audit (cargo-deny policy gate + third-party notices reproducibility)
         working-directory: sdk/confidential/providers/backend_01/dcap_runtime
         run: |
           set -euo pipefail
-          cargo install cargo-deny --version "$CARGO_DENY_VERSION" --locked
+          if ! cargo deny --version 2>/dev/null | grep -qF " $CARGO_DENY_VERSION"; then
+            cargo install cargo-deny --version "$CARGO_DENY_VERSION" --locked --force
+          fi
           cargo deny --config ../../../../ci/licenses/deny.toml check licenses
 
-          cargo install cargo-about --version "$CARGO_ABOUT_VERSION" --locked --features cli
+          if ! cargo about --version 2>/dev/null | grep -qF " $CARGO_ABOUT_VERSION"; then
+            cargo install cargo-about --version "$CARGO_ABOUT_VERSION" --locked --features cli --force
+          fi
           cargo about generate \
             --fail \
             --locked \
@@ -241,6 +275,12 @@ jobs:
       # marker) and writes that SHA-256 to this job's summary.
       # Both clones go under RUNNER_TEMP, never into the workspace.
       # ------------------------------------------------------------------
+      - name: Cache vcpkg binary packages (nvattest dependencies)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/vcpkg-bincache
+          key: vcpkg-bin-${{ matrix.target }}-${{ hashFiles('sdk/confidential/providers/backend_01/nvat_runtime/*/vcpkg.json', 'sdk/confidential/providers/backend_01/nvat_runtime/*/triplets/*.cmake') }}
+
       - name: Fetch pinned NVIDIA attestation-sdk + vcpkg sources (Windows nvattest)
         if: runner.os == 'Windows'
         id: nvat_pins
@@ -270,6 +310,8 @@ jobs:
         run: |
           call "%RUNNER_TEMP%\vcpkg\bootstrap-vcpkg.bat" -disableMetrics || exit /b 1
           set "VCPKG_ROOT=%RUNNER_TEMP%\vcpkg"
+          set "VCPKG_DEFAULT_BINARY_CACHE=%RUNNER_TEMP%\vcpkg-bincache"
+          if not exist "%VCPKG_DEFAULT_BINARY_CACHE%" mkdir "%VCPKG_DEFAULT_BINARY_CACHE%"
           call sdk\confidential\providers\backend_01\nvat_runtime\windows\build-nvattest.cmd "%RUNNER_TEMP%\nvidia-attestation-sdk" "%RUNNER_TEMP%\nvattest-build" || exit /b 1
 
       - name: Fingerprint + seal nvattest.exe (WINDOWS_FINALIZE, Windows nvattest)
@@ -323,6 +365,8 @@ jobs:
           set -euo pipefail
           brew install ninja autoconf autoconf-archive automake libtool
           "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          export VCPKG_DEFAULT_BINARY_CACHE="$RUNNER_TEMP/vcpkg-bincache"
+          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
           VCPKG_ROOT="$RUNNER_TEMP/vcpkg" bash sdk/confidential/providers/backend_01/nvat_runtime/macos/build-nvattest.sh \
             "$RUNNER_TEMP/nvidia-attestation-sdk" "$RUNNER_TEMP/nvattest-build" "${{ matrix.target }}"
 
@@ -374,6 +418,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ninja-build autoconf autoconf-archive automake libtool pkg-config zip
           "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          export VCPKG_DEFAULT_BINARY_CACHE="$RUNNER_TEMP/vcpkg-bincache"
+          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
           VCPKG_ROOT="$RUNNER_TEMP/vcpkg" bash sdk/confidential/providers/backend_01/nvat_runtime/linux/build-nvattest.sh \
             "$RUNNER_TEMP/nvidia-attestation-sdk" "$RUNNER_TEMP/nvattest-build"
 
