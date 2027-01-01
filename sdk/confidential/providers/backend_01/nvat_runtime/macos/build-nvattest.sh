@@ -74,7 +74,16 @@ cmake -S "$SRC/nv-attestation-cli" -B "$OUT" -G Ninja \
   -DCMAKE_OSX_ARCHITECTURES="$ARCH" \
   -DCMAKE_OSX_DEPLOYMENT_TARGET="$MIN_MACOS"
 
+# regorus ships no Cargo.lock: without this pinned one, cargo would link the
+# newest crate versions of the day instead of the reviewed set listed in
+# NATIVE_LIBRARY_NOTICES.txt. The build must not change it.
+REGORUS_LOCK="$HERE/../regorus/Cargo.lock"
+REGORUS_FFI="$OUT/_deps/regorus-src/bindings/ffi"
+test -f "$REGORUS_FFI/Cargo.toml"
+cp "$REGORUS_LOCK" "$REGORUS_FFI/Cargo.lock"
+
 cmake --build "$OUT" --target nvattest
+cmp -s "$REGORUS_LOCK" "$REGORUS_FFI/Cargo.lock" || { echo "regorus Cargo.lock changed during the build" >&2; exit 1; }
 
 # Ad-hoc signature, replacing the linker's: macos_nvattest_finalize.py
 # fingerprints the binary AFTER this step, so the sealed SHA-256 covers it.

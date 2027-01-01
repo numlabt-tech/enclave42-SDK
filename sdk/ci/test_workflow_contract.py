@@ -1258,6 +1258,7 @@ def test_gitattributes_has_no_wildcard_or_broad_pattern():
         "sdk/NATIVE_LIBRARY_NOTICES.txt": {"text", "eol=lf", "-whitespace"},
         "sdk/confidential/providers/backend_01/nvat_runtime/patches/0001-enclave42-bounded-http-and-caches.patch": {"-whitespace"},
         "sdk/enclave42/tests/fixtures/security_receipt_golden_vectors.json": {"text", "eol=lf"},
+        "sdk/confidential/providers/backend_01/nvat_runtime/regorus/Cargo.lock": {"text", "eol=lf"},
     }
     assert len(rules) == len(expected)
     assert {pattern for pattern, _ in rules} == set(expected)

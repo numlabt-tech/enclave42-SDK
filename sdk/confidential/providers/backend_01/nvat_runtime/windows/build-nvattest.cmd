@@ -56,7 +56,21 @@ cmake -S "%SRC%\nv-attestation-cli" -B "%OUT%" -G Ninja ^
   -DUSE_SYSTEM_DEPS=ON ^
   -DBUILD_SHARED_LIBS=OFF ^
   -DBUILD_TESTING=OFF || exit /b 1
+rem regorus ships no Cargo.lock: without this pinned one, cargo would link the
+rem newest crate versions of the day instead of the reviewed set listed in
+rem NATIVE_LIBRARY_NOTICES.txt. The build must not change it.
+set "REGORUS_LOCK=%HERE%..\regorus\Cargo.lock"
+set "REGORUS_FFI=%OUT%\_deps\regorus-src\bindings\ffi"
+if not exist "%REGORUS_FFI%\Cargo.toml" (
+  echo regorus FFI source not found: %REGORUS_FFI%
+  exit /b 1
+)
+copy /Y "%REGORUS_LOCK%" "%REGORUS_FFI%\Cargo.lock" >nul || exit /b 1
 cmake --build "%OUT%" --target nvattest || exit /b 1
+fc /B "%REGORUS_LOCK%" "%REGORUS_FFI%\Cargo.lock" >nul || (
+  echo regorus Cargo.lock changed during the build
+  exit /b 1
+)
 
 "%OUT%\nvattest.exe" version || exit /b 1
 exit /b 0

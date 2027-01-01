@@ -16,3 +16,7 @@ sdk/confidential/providers/backend_01/nvat_runtime/patches/0001-enclave42-bounde
 
 # Golden vectors are hash-pinned: keep them byte-identical on every platform.
 sdk/enclave42/tests/fixtures/security_receipt_golden_vectors.json text eol=lf
+
+# Pinned lockfile for regorus (copied into its FFI crate before the nvattest
+# build and compared after it): byte-identical on every platform.
+sdk/confidential/providers/backend_01/nvat_runtime/regorus/Cargo.lock text eol=lf

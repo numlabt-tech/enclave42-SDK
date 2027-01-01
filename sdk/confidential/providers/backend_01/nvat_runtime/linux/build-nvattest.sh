@@ -54,6 +54,15 @@ cmake -S "$SRC/nv-attestation-cli" -B "$OUT" -G Ninja \
   -DBUILD_TESTING=OFF \
   -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc"
 
+# regorus ships no Cargo.lock: without this pinned one, cargo would link the
+# newest crate versions of the day instead of the reviewed set listed in
+# NATIVE_LIBRARY_NOTICES.txt. The build must not change it.
+REGORUS_LOCK="$HERE/../regorus/Cargo.lock"
+REGORUS_FFI="$OUT/_deps/regorus-src/bindings/ffi"
+test -f "$REGORUS_FFI/Cargo.toml"
+cp "$REGORUS_LOCK" "$REGORUS_FFI/Cargo.lock"
+
 cmake --build "$OUT" --target nvattest
+cmp -s "$REGORUS_LOCK" "$REGORUS_FFI/Cargo.lock" || { echo "regorus Cargo.lock changed during the build" >&2; exit 1; }
 
 "$OUT/nvattest" version
