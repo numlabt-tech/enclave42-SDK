@@ -267,7 +267,7 @@ def test_pyproject_preserves_existing_release_metadata():
     cannot alter it."""
     data = _pyproject()["project"]
     assert data["name"] == "enclave42"
-    assert data["version"] == "0.1.3"
+    assert data["version"] == "0.1.4"
     assert data["readme"] == "README.md"
     assert data["requires-python"] == ">=3.9"
     assert "cryptography>=43.0" in data["dependencies"]

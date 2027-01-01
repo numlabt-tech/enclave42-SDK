@@ -280,3 +280,97 @@ def test_last_gpu_tooling_status_is_verifier_local_not_shared_across_instances(m
 
     assert verifier_a.last_gpu_tooling_status == gv.NVATTEST_NOT_AVAILABLE
     assert verifier_b.last_gpu_tooling_status is None
+
+
+# --- Workload report_data layout (newer backend images) ---
+
+from confidential.core.types import DimensionResult  # noqa: E402
+from confidential.providers.backend_01 import verifier as verifier_module  # noqa: E402
+from confidential.providers.backend_01.report_data_binding import compute_expected_workload_report_data  # noqa: E402
+
+_WORKLOAD = {"image_digest": "sha256:" + "0f" * 32, "deployment_id": "dep-1", "config_id": "cfg-1"}
+
+
+def _capture(monkeypatch):
+    seen = {}
+
+    def fake_tdx(quote_bytes, expected_report_data_hex, *args, **kwargs):
+        seen["tdx"] = expected_report_data_hex
+        ok = DimensionResult(DimensionState.VERIFIED, "fake")
+        return {Dimension.HARDWARE_TEE: ok, Dimension.DEBUG_DISABLED: ok, Dimension.PUBLIC_KEY_BINDING: ok}
+
+    def fake_gpu(*, gpu_evidence_present, expected_report_data_hex, gpu_evidence):
+        seen["gpu"] = expected_report_data_hex
+        return DimensionResult(DimensionState.VERIFIED, "fake"), "verified"
+
+    monkeypatch.setattr(verifier_module, "verify_tdx_evidence", fake_tdx)
+    monkeypatch.setattr(verifier_module, "verify_gpu_evidence_with_tooling_status", fake_gpu)
+    return seen
+
+
+def _workload_raw(workload=_WORKLOAD, nvswitch=None):
+    return {"quote": "", "gpu_evidence": [], "workload": workload, "gpu_evidence_raw": '{"g":1}', "nvswitch_evidence_raw": nvswitch}
+
+
+def _expected_workload_hex(challenge, nvswitch=None):
+    return compute_expected_workload_report_data(
+        nonce_hex=challenge.nonce_hex,
+        e2e_pubkey_base64="cGsxMjM0",
+        image_digest=_WORKLOAD["image_digest"],
+        deployment_id=_WORKLOAD["deployment_id"],
+        config_id=_WORKLOAD["config_id"],
+        gpu_evidence_raw='{"g":1}',
+        nvswitch_evidence_raw=nvswitch,
+    )
+
+
+def test_evidence_without_workload_uses_the_legacy_layout(monkeypatch):
+    seen = _capture(monkeypatch)
+    challenge = _challenge()
+    result = ConfidentialBackendVerifier().verify(_session(), _evidence(challenge, raw={"quote": ""}), challenge)
+    legacy = compute_expected_report_data(challenge.nonce_hex, "cGsxMjM0")
+    assert seen == {"tdx": legacy, "gpu": legacy}
+    assert result[Dimension.PUBLIC_KEY_BINDING].state is DimensionState.VERIFIED
+
+
+@pytest.mark.parametrize("as_json_string", [False, True])
+def test_evidence_with_workload_uses_only_the_workload_layout_for_tdx(monkeypatch, as_json_string):
+    seen = _capture(monkeypatch)
+    challenge = _challenge()
+    workload = json.dumps(_WORKLOAD) if as_json_string else _WORKLOAD
+    result = ConfidentialBackendVerifier().verify(_session(), _evidence(challenge, raw=_workload_raw(workload)), challenge)
+    legacy = compute_expected_report_data(challenge.nonce_hex, "cGsxMjM0")
+    assert seen["tdx"] == _expected_workload_hex(challenge)
+    assert seen["tdx"] != legacy  # no fallback to the legacy layout
+    assert seen["gpu"] == legacy  # the GPU nonce never changes
+    assert result[Dimension.PUBLIC_KEY_BINDING].state is DimensionState.VERIFIED
+    assert result[Dimension.WORKLOAD_BINDING].state is DimensionState.UNSUPPORTED
+
+
+def test_workload_nvswitch_evidence_is_part_of_the_binding(monkeypatch):
+    seen = _capture(monkeypatch)
+    challenge = _challenge()
+    ConfidentialBackendVerifier().verify(_session(), _evidence(challenge, raw=_workload_raw(nvswitch='{"s":1}')), challenge)
+    assert seen["tdx"] == _expected_workload_hex(challenge, nvswitch='{"s":1}')
+    assert seen["tdx"] != _expected_workload_hex(challenge)
+
+
+@pytest.mark.parametrize(
+    "raw_override",
+    [
+        {"workload": "not json"},
+        {"workload": ["a"]},
+        {"workload": 7},
+        {"workload": {**_WORKLOAD, "image_digest": "sha256:abc"}},
+        {"workload": {"deployment_id": "dep-1", "config_id": "cfg-1"}},
+        {"workload": {**_WORKLOAD, "config_id": ""}},
+        {"gpu_evidence_raw": None},
+        {"nvswitch_evidence_raw": 5},
+    ],
+)
+def test_malformed_workload_evidence_fails_key_binding_even_if_the_quote_check_passes(monkeypatch, raw_override):
+    _capture(monkeypatch)
+    challenge = _challenge()
+    raw = {**_workload_raw(), **raw_override}
+    result = ConfidentialBackendVerifier().verify(_session(), _evidence(challenge, raw=raw), challenge)
+    assert result[Dimension.PUBLIC_KEY_BINDING].state is DimensionState.FAILED
